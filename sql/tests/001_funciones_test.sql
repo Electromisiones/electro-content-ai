@@ -1,0 +1,95 @@
+-- Pruebas de las funciones de ecai. Corren dentro de una transacción que se revierte: no dejan datos.
+-- Nota: no usar llaves dobles en este archivo; el nodo Postgres de n8n las resuelve como expresiones.
+-- Uso: psql -v ON_ERROR_STOP=1 -f sql/tests/001_funciones_test.sql   → imprime PASS por prueba o aborta.
+BEGIN;
+
+DO $$
+DECLARE r jsonb; e uuid; e2 jsonb; c jsonb; p jsonb; n int; vmax int;
+BEGIN
+  -- 1. Modo de prueba activo por defecto
+  ASSERT ecai.modo_prueba() = true, 'modo_prueba debe arrancar en true';
+  RAISE NOTICE 'PASS 1 modo_prueba por defecto';
+
+  -- 2. Config centralizada trae modelos y presupuesto
+  c := ecai.config_obtener();
+  ASSERT c->'modelos'->'investigador'->>'modelo' IS NOT NULL, 'falta modelo investigador';
+  ASSERT (c->'presupuesto'->>'bloqueado')::boolean = false, 'presupuesto no debería estar bloqueado';
+  RAISE NOTICE 'PASS 2 config_obtener';
+
+  -- 3. Idempotencia de ejecuciones
+  r := ecai.ejecucion_iniciar('TEST', 'x1', '{"a":1}', 'test-idem-1');
+  e := (r->>'ejecucion_id')::uuid;
+  e2 := ecai.ejecucion_iniciar('TEST', 'x2', '{"a":1}', 'test-idem-1');
+  ASSERT (e2->>'duplicada')::boolean AND (e2->>'ejecucion_id')::uuid = e, 'la segunda ejecución debe detectarse como duplicada';
+  RAISE NOTICE 'PASS 3 idempotencia';
+
+  -- 4. Costo calculado con precios de la tabla (clasificador: 0.10 / 0.01 / 0.50 por 1M)
+  r := ecai.registrar_consumo(e, 'TEST', 'prueba', 'clasificador', 'gpt-6-luna',
+        '{"prompt_tokens":1000000,"completion_tokens":1000000,"prompt_tokens_details":{"cached_tokens":500000}}');
+  ASSERT (r->>'costo_usd')::numeric = 0.555, format('costo esperado 0.555, obtenido %s', r->>'costo_usd');
+  RAISE NOTICE 'PASS 4 costo con tokens cacheados';
+
+  -- 5. Límite por ejecución bloquea
+  UPDATE ecai.config SET valor = '0.5' WHERE clave = 'limite_costo_ejecucion_usd';
+  r := ecai.presupuesto_estado(e);
+  ASSERT (r->>'bloqueado')::boolean AND r->>'motivo' = 'limite_ejecucion', 'debe bloquear por límite de ejecución';
+  RAISE NOTICE 'PASS 5 límite por ejecución';
+
+  -- 6. Límite mensual bloquea
+  UPDATE ecai.config SET valor = '100' WHERE clave = 'limite_costo_ejecucion_usd';
+  UPDATE ecai.config SET valor = '0.5' WHERE clave = 'limite_costo_mensual_usd';
+  r := ecai.presupuesto_estado(NULL);
+  ASSERT (r->>'bloqueado')::boolean AND r->>'motivo' = 'limite_mensual', 'debe bloquear por límite mensual';
+  RAISE NOTICE 'PASS 6 límite mensual';
+
+  -- 7. Error marca la ejecución
+  r := ecai.registrar_error('TEST', 'x1', 'Nodo', 'falla simulada', '{}');
+  ASSERT (SELECT estado FROM ecai.ejecuciones WHERE id = e) = 'error', 'la ejecución debe quedar en error';
+  RAISE NOTICE 'PASS 7 registrar_error';
+
+  -- 8. Finalizar dos veces falla
+  BEGIN
+    PERFORM ecai.ejecucion_finalizar(e, 'ok', '{}');
+    RAISE EXCEPTION 'debió fallar';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM = 'debió fallar' THEN RAISE; END IF;
+  END;
+  RAISE NOTICE 'PASS 8 no se finaliza una ejecución cerrada';
+
+  -- 9. Versionado de prompts: publicar retira la versión anterior
+  SELECT max(version) INTO vmax FROM ecai.prompts WHERE clave = 'sistema.prueba_humo';
+  p := ecai.prompt_publicar('sistema.prueba_humo', 'clasificador', 'v2 sistema', 'v2 texto', '["texto"]', 'test');
+  ASSERT (p->>'version')::int = vmax + 1, 'debe crear una versión nueva';
+  ASSERT (SELECT estado FROM ecai.prompts WHERE clave = 'sistema.prueba_humo' AND version = vmax) = 'retirado', 'la versión anterior debe quedar retirada';
+  ASSERT ecai.prompt_obtener('sistema.prueba_humo', vmax)->>'sistema' <> 'v2 sistema', 'la versión anterior debe seguir disponible';
+  RAISE NOTICE 'PASS 9 versionado de prompts';
+
+  -- 10. Memoria permanente confirmada exige quién confirmó
+  BEGIN
+    INSERT INTO ecai.memoria (tipo, clave, contenido, estado, origen) VALUES ('editorial', 'tono', 'x', 'confirmada', 'humano');
+    RAISE EXCEPTION 'debió fallar';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+  RAISE NOTICE 'PASS 10 memoria confirmada requiere confirmado_por';
+
+  -- 11. Guardado de auditoría Mailchimp
+  r := ecai.mc_guardar_auditoria(e, '{
+    "audiencias":[{"id":"L1","name":"Lista","stats":{"member_count":10}}],
+    "estructura":[{"audiencia_id":"L1","tipo":"etiqueta","id":"9","nombre":"Afinidad: Hogar","miembros":3}],
+    "tiendas":[{"id":"S1","list_id":"L1","name":"Tienda","currency_code":"ARS","platform":"PrestaShop"}],
+    "campanas":[{"id":"C1","web_id":1,"type":"regular","status":"sent","recipients":{"list_id":"L1"},"settings":{"subject_line":"Hola"},"send_time":"2026-01-01T10:00:00Z","emails_sent":10}],
+    "reportes":[{"id":"C1","emails_sent":10,"bounces":{"hard_bounces":1,"soft_bounces":0},"opens":{"unique_opens":4,"open_rate":0.4},"clicks":{"unique_subscriber_clicks":2,"click_rate":0.2},"unsubscribed":0,"abuse_reports":0,"ecommerce":{"total_orders":1,"total_revenue":1000,"currency_code":"ARS"}},
+                 {"id":"HUERFANA","emails_sent":1}],
+    "resumen":{"ok":true},"hallazgos":[]}');
+  ASSERT (r->>'campanas')::int = 1 AND (r->>'metricas')::int = 1, format('guardado inesperado: %s', r);
+  ASSERT (SELECT entregados FROM ecai.mc_metricas WHERE campana_id = 'C1') = 9, 'entregados = enviados - rebotes';
+  RAISE NOTICE 'PASS 11 mc_guardar_auditoria (ignora reportes sin campaña)';
+
+  -- 12. Re-guardar es idempotente para campañas
+  r := ecai.mc_guardar_auditoria(e, '{"campanas":[{"id":"C1","status":"sent","settings":{"subject_line":"Hola 2"}}]}');
+  SELECT count(*) INTO n FROM ecai.mc_campanas WHERE id = 'C1';
+  ASSERT n = 1 AND (SELECT asunto FROM ecai.mc_campanas WHERE id = 'C1') = 'Hola 2', 'upsert de campañas';
+  RAISE NOTICE 'PASS 12 upsert idempotente';
+END $$;
+
+ROLLBACK;

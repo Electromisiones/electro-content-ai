@@ -1,0 +1,91 @@
+{
+  "id": "ZDWzWK32L2kdAKY1",
+  "name": "ECAI · tool · Mailchimp GET (lectura)",
+  "active": false,
+  "nodes": [
+    {
+      "id": "a",
+      "name": "Entrada",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "b",
+      "name": "Validar rutas",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Herramienta de solo lectura: únicamente GET a rutas permitidas de la API de Mailchimp\nconst PERMITIDAS = [/^\\/lists(\\/|\\?|$)/, /^\\/campaigns(\\/|\\?|$)/, /^\\/reports(\\/|\\?|$)/, /^\\/ecommerce\\/stores(\\/|\\?|$)/, /^\\/ping$/];\nconst dc = /^us\\d{1,2}$/;\nreturn $input.all().map((it, i) => {\n  const { path, datacenter } = it.json;\n  if (typeof path !== 'string' || !PERMITIDAS.some(r => r.test(path))) throw new Error('Mailchimp GET: ruta no permitida en item ' + i + ': ' + path);\n  if (!dc.test(datacenter || '')) throw new Error('Mailchimp GET: datacenter inválido');\n  if (/\\/members|\\/actions\\/|\\/batches/.test(path)) throw new Error('Mailchimp GET: ruta excluida (datos personales o acciones): ' + path);\n  return { json: { url: 'https://' + datacenter + '.api.mailchimp.com/3.0' + path, etiqueta: it.json.etiqueta || null } };\n});"
+      }
+    },
+    {
+      "id": "c",
+      "name": "Mailchimp · GET",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "options": {
+          "timeout": 60000,
+          "batching": {
+            "batch": {
+              "batchSize": 3,
+              "batchInterval": 400
+            }
+          }
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    }
+  ],
+  "connections": {
+    "Entrada": {
+      "main": [
+        [
+          {
+            "node": "Validar rutas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validar rutas": {
+      "main": [
+        [
+          {
+            "node": "Mailchimp · GET",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Argentina/Buenos_Aires",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  }
+}

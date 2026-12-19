@@ -1,0 +1,166 @@
+{
+  "id": "CMl1kUuUPqN0BQXU",
+  "name": "ECAI · WF00 · Errores",
+  "active": false,
+  "nodes": [
+    {
+      "id": "a",
+      "name": "Error en workflow ECAI",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "b",
+      "name": "Armar registro",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const { execution = {}, workflow = {} } = $json;\nconst err = execution.error || {};\nreturn [{ json: {\n  workflow: workflow.name || 'desconocido',\n  n8n_execution_id: execution.id ? String(execution.id) : null,\n  nodo: execution.lastNodeExecuted || err.node?.name || null,\n  mensaje: err.message || 'Error sin mensaje',\n  detalle: { descripcion: err.description || null, url: execution.url || null, modo: execution.mode || null, workflow_id: workflow.id || null, stack: (err.stack || '').split('\\n').slice(0, 5).join('\\n') }\n} }];"
+      }
+    },
+    {
+      "id": "c",
+      "name": "Registrar error",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT ecai.registrar_error($1, $2, $3, $4, $5::jsonb) AS r, (SELECT valor FROM ecai.config WHERE clave = 'notificaciones') AS notif",
+        "options": {
+          "queryReplacement": "={{ [ $json.workflow, $json.n8n_execution_id, $json.nodo, $json.mensaje, JSON.stringify($json.detalle) ] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "Aipnf5qF5Gfy5PxP",
+          "name": "Postgres account 3"
+        }
+      }
+    },
+    {
+      "id": "d",
+      "name": "¿Notificar?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "x",
+              "leftValue": "={{ $json.notif?.email_errores === true && !!$json.notif?.email_destino }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "e",
+      "name": "Email al responsable",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        880,
+        -80
+      ],
+      "parameters": {
+        "fromEmail": "ai@electro.com.ar",
+        "toEmail": "={{ $json.notif.email_destino }}",
+        "subject": "={{ '[ECAI] Error en ' + $('Armar registro').first().json.workflow }}",
+        "emailFormat": "text",
+        "text": "={{ 'Workflow: ' + $('Armar registro').first().json.workflow + '\\nNodo: ' + ($('Armar registro').first().json.nodo || '-') + '\\nMensaje: ' + $('Armar registro').first().json.mensaje + '\\nEjecución: ' + ($('Armar registro').first().json.detalle.url || $('Armar registro').first().json.n8n_execution_id) + '\\nRegistro: ecai.errores id ' + $json.r.error_id }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "smtp": {
+          "id": "9EiHtE3cUmeeEzK9",
+          "name": "ai@electro.com.ar"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Error en workflow ECAI": {
+      "main": [
+        [
+          {
+            "node": "Armar registro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Armar registro": {
+      "main": [
+        [
+          {
+            "node": "Registrar error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Registrar error": {
+      "main": [
+        [
+          {
+            "node": "¿Notificar?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Notificar?": {
+      "main": [
+        [
+          {
+            "node": "Email al responsable",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Argentina/Buenos_Aires",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  }
+}

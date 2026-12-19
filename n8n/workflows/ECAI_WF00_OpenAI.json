@@ -1,0 +1,186 @@
+{
+  "id": "jvtqwd8FDcZbW7R4",
+  "name": "ECAI · WF00 · OpenAI",
+  "active": false,
+  "nodes": [
+    {
+      "id": "a",
+      "name": "Entrada",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "b",
+      "name": "Prompt y presupuesto",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT ecai.prompt_obtener($1, $2::int) AS prompt, ecai.presupuesto_estado($3::uuid) AS presupuesto",
+        "options": {
+          "queryReplacement": "={{ [ $json.prompt_clave, $json.prompt_version ?? null, $json.ejecucion_id ] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "Aipnf5qF5Gfy5PxP",
+          "name": "Postgres account 3"
+        }
+      }
+    },
+    {
+      "id": "c",
+      "name": "Preparar",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Valida entrada, controla presupuesto y arma la llamada a OpenAI con el prompt versionado\nconst inp = $('Entrada').first().json;\nconst req = ['ejecucion_id', 'workflow', 'componente', 'prompt_clave'];\nfor (const k of req) if (!inp[k]) throw new Error('WF00 OpenAI: falta el parámetro ' + k);\nconst { prompt, presupuesto } = $json;\nif (presupuesto.bloqueado) throw new Error('WF00 OpenAI: presupuesto bloqueado (' + presupuesto.motivo + '). Gastado mes: US$ ' + presupuesto.gastado_mes_usd);\nconst vars = inp.variables || {};\nconst faltan = (prompt.variables || []).filter(v => vars[v] === undefined);\nif (faltan.length) throw new Error('WF00 OpenAI: faltan variables del prompt: ' + faltan.join(', '));\nconst render = s => s.replace(/\\{\\{\\s*(\\w+)\\s*\\}\\}/g, (_, k) => typeof vars[k] === 'object' ? JSON.stringify(vars[k]) : String(vars[k] ?? ''));\nconst body = {\n  model: inp.modelo_override || prompt.modelo,\n  messages: [ { role: 'system', content: prompt.sistema }, { role: 'user', content: render(prompt.plantilla) } ],\n  max_completion_tokens: Math.min(Number(inp.max_tokens || prompt.max_tokens_salida), prompt.max_tokens_salida),\n};\nif (prompt.temperatura !== null && inp.usar_temperatura !== false) body.temperature = Number(prompt.temperatura);\nif (inp.respuesta_json) body.response_format = { type: 'json_object' };\nreturn [{ json: { body, prompt: { clave: prompt.clave, version: prompt.version, hash: prompt.hash, rol: prompt.rol_modelo, modelo: body.model } } }];"
+      }
+    },
+    {
+      "id": "d",
+      "name": "OpenAI · chat",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "credentials": {
+        "openAiApi": {
+          "id": "R5iB8lhForZc3PoF",
+          "name": "OpenAi account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "e",
+      "name": "Registrar consumo",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT ecai.registrar_consumo($1::uuid, $2, $3, $4, $5, $6::jsonb, $7, $8::int) AS consumo",
+        "options": {
+          "queryReplacement": "={{ [ $('Entrada').first().json.ejecucion_id, $('Entrada').first().json.workflow, $('Entrada').first().json.componente, $('Preparar').first().json.prompt.rol, $json.model, JSON.stringify($json.usage || {}), $('Preparar').first().json.prompt.clave, $('Preparar').first().json.prompt.version ] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "Aipnf5qF5Gfy5PxP",
+          "name": "Postgres account 3"
+        }
+      }
+    },
+    {
+      "id": "f",
+      "name": "Salida",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const r = $('OpenAI · chat').first().json;\nconst p = $('Preparar').first().json.prompt;\nconst inp = $('Entrada').first().json;\nconst texto = r.choices?.[0]?.message?.content ?? '';\nlet datos = null;\nif (inp.respuesta_json) { try { datos = JSON.parse(texto); } catch (e) { throw new Error('WF00 OpenAI: la respuesta no es JSON válido'); } }\nreturn [{ json: { ok: true, texto, datos, modelo: r.model, finish_reason: r.choices?.[0]?.finish_reason, prompt: p, consumo: $json.consumo } }];"
+      }
+    }
+  ],
+  "connections": {
+    "Entrada": {
+      "main": [
+        [
+          {
+            "node": "Prompt y presupuesto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prompt y presupuesto": {
+      "main": [
+        [
+          {
+            "node": "Preparar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar": {
+      "main": [
+        [
+          {
+            "node": "OpenAI · chat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI · chat": {
+      "main": [
+        [
+          {
+            "node": "Registrar consumo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Registrar consumo": {
+      "main": [
+        [
+          {
+            "node": "Salida",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Argentina/Buenos_Aires",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  }
+}
