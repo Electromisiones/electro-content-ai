@@ -16,6 +16,7 @@ Los valores no se copian acá. Se identifican por tipo y ubicación.
 | S5 | Webhook entrante Bitrix `rest/1/jwcc…` | URL de nodos HTTP | Bitrix → Google Sheet · Ventas chat | — | Según permisos del webhook |
 | S6 | Token JWT del proveedor de chat (Botmaker) | Cabecera de nodo HTTP | Chat Electro Conectado | Chat Electro Bitrix | Envío de mensajes como la empresa |
 | S7 | API key de n8n usada en esta auditoría | Pegada en el chat del proyecto | — | — | Control total de la instancia n8n hasta 2027-03 |
+| S8 | Contraseña de `neondb_owner` (base «Asesor Electro») | Captura compartida en el chat del proyecto el 2026-12-21 | Todos los que usen una credencial Postgres con ese usuario y host (al menos «Postgres account 3») | — | Control total de la base, incluido `public` |
 
 Además, 15 disparadores webhook/chat no tienen autenticación. Los activos y con efecto real: `afinidad-sync`, `afinidad-mailchimp`, `validacion-pedidos`, `bitrix-entregado`, el de *Ventas chat*, `botmaker-in`.
 
@@ -85,3 +86,10 @@ Los secretos viejos siguen visibles en versiones anteriores de los workflows y e
 ## 5. Esfuerzo estimado
 
 Fase A: 2–3 horas. Fase B: 1–2 horas más el acceso a Mailchimp, PrestaShop, Bitrix y Botmaker. Fase C: 1 hora. Total: medio día con Gustavo disponible para las consolas.
+
+## S8 · Rotación de `neondb_owner` (agregado 2026-12-21)
+
+1. Listar las credenciales de n8n con host `ep-muddy-night-…` y usuario `neondb_owner`, y los workflows que las usan (con el historial de ejecuciones).
+2. Pasar los workflows de ECAI a «Postgres ECAI» (`ecai_app`) y probarlos. Solo el workflow de migraciones sigue con el usuario dueño.
+3. Fuera del horario comercial: Gustavo restablece la contraseña en Neon (Roles → neondb_owner → Reset password) y la pega de inmediato en cada credencial del paso 1.
+4. Correr una ejecución de prueba de cada workflow afectado. Reversión: si algo falla, la credencial se corrige con la nueva contraseña (la vieja ya no sirve, por eso el paso 1 tiene que estar completo antes).
