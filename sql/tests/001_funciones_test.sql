@@ -120,6 +120,21 @@ BEGIN
   ASSERT NOT EXISTS (SELECT 1 FROM jsonb_array_elements(ecai.alertas_revisar()) a WHERE a->>'clave' LIKE 'vence:KEY_TEST:%'), 'enviado no vuelve a salir';
   ASSERT EXISTS (SELECT 1 FROM ecai.alertas WHERE tipo = 'costo' AND clave LIKE '%:bloqueo'), 'alerta de bloqueo (límite mensual de 0.5 de la prueba 6)';
   RAISE NOTICE 'PASS 15 alertas de vencimiento y costo';
+  -- 16. Modelos bloqueados y costo por modelo real
+  UPDATE ecai.modelos SET modelo = 'gpt-6.3-astra' WHERE rol = 'clasificador';
+  BEGIN
+    PERFORM ecai.prompt_obtener('sistema.prueba_humo');
+    RAISE EXCEPTION 'debió fallar';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM = 'debió fallar' THEN RAISE; END IF;
+  END;
+  UPDATE ecai.modelos SET modelo = 'gpt-6-luna' WHERE rol = 'clasificador';
+  ASSERT ecai.prompt_obtener('sistema.prueba_humo')->>'modelo' = 'gpt-6-luna', 'modelo permitido';
+  ASSERT (SELECT modelo FROM ecai.modelos WHERE rol = 'planificador') = 'gpt-6.2-sol', 'planificador sin astra';
+  r := ecai.registrar_consumo(e, 'TEST', 'prueba', 'clasificador', 'gpt-5.4-mini', '{"prompt_tokens":1000000,"completion_tokens":0}');
+  ASSERT (r->>'costo_usd')::numeric = 0.75, format('precio del modelo real, obtenido %s', r->>'costo_usd');
+  ASSERT EXISTS (SELECT 1 FROM ecai.v_consumo_detalle WHERE workflow = 'TEST' AND modelo = 'gpt-5.4-mini'), 'consumo detallado';
+  RAISE NOTICE 'PASS 16 modelos bloqueados y costo por modelo';
 END $$;
 
 ROLLBACK;
