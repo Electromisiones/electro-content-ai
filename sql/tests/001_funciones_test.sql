@@ -158,15 +158,50 @@ BEGIN
   ASSERT jsonb_array_length(ecai.mc_muestra_para_clasificar('TEST', 997, 2)) = 1 AND jsonb_array_length(ecai.mc_muestra_para_clasificar('TEST', 998, 2)) = 0, 'lote por corrida';
   ASSERT ecai.mc_muestra_para_clasificar('TEST', 997, 1)->0->>'contenido' LIKE '%[enlace]%', 'el lote lleva el contenido';
   ASSERT jsonb_array_length(ecai.mc_muestra_pendientes_mailchimp('TEST')) = 0, 'sin pendientes de Mailchimp';
-  ASSERT (ecai.prompt_obtener('clasificacion.campana')->>'version')::int >= 2 AND ecai.prompt_obtener('clasificacion.campana')->>'sistema' LIKE '%energia_solar%', 'prompt v2 con taxonomía';
+  ASSERT (SELECT sistema LIKE '%energia_solar%' FROM ecai.prompts WHERE clave = 'clasificacion.campana' AND notas LIKE 'v2 taxonomía%'), 'prompt v2 con taxonomía';
   RAISE NOTICE 'PASS 17 taxonomía y clasificación v2';
   -- 18. Evidencia textual verificada
   r := ecai.mc_guardar_clasificacion_v3(e, 'C1', 996, 1, 'gpt-6-luna', '{"categoria_principal":"climatizacion","publico_inferido":"consumidor_final","evidencia":{"categoria":"mirá  [ENLACE]","ocasion":"texto que no está","formato":null}}');
   ASSERT (r->'evidencia_verificada'->>'categoria')::boolean AND NOT (r->'evidencia_verificada'->>'ocasion')::boolean
          AND r->'evidencia_verificada'->'formato' = 'null'::jsonb, format('verificación de citas: %s', r);
   ASSERT (SELECT evidencia->>'ocasion' FROM ecai.mc_clasificacion WHERE campana_id = 'C1' AND prompt_version = 996) = 'texto que no está', 'evidencia guardada';
-  ASSERT ecai.prompt_obtener('clasificacion.campana')->>'sistema' LIKE '%evidencia: objeto con una cita%', 'prompt v3 activo';
+  ASSERT (SELECT sistema LIKE '%evidencia: objeto con una cita%' FROM ecai.prompts WHERE clave = 'clasificacion.campana' AND notas LIKE 'v3 evidencia%'), 'prompt v3 con evidencia';
   RAISE NOTICE 'PASS 18 evidencia textual verificada';
+  -- 19. Taxonomía v2, equivalencias, declarado, mecanismos, marcas, geografía, clasificación v4 y revisión
+  ASSERT (SELECT count(*) FROM ecai.taxonomia_v2 WHERE dimension = 'categoria' AND nivel = 2) = 54, 'subcategorías v2';
+  ASSERT (SELECT count(*) FROM ecai.taxonomia_v2 WHERE codigo IN ('desconocido','no_aplica')) = 26, 'especiales en 13 dimensiones';
+  ASSERT (SELECT count(DISTINCT (dimension_v1, codigo_v1)) FROM ecai.taxonomia_equivalencias) = 63, 'los 63 códigos v1 tienen equivalencia';
+  ASSERT NOT EXISTS (SELECT 1 FROM ecai.taxonomia_equivalencias e WHERE NOT ecai.tax2_valida(e.dimension_v2, e.codigo_v2)), 'equivalencias válidas';
+  ASSERT ecai.tax2_normalizar('categoria', 'Electricidad') = 'electricidad.general' AND ecai.tax2_normalizar('categoria', 'zzz') IS NULL
+     AND ecai.tax2_normalizar('ocasion', 'ninguna') = 'no_aplica' AND ecai.tax2_normalizar('formato', NULL) = 'desconocido', 'normalización';
+  ASSERT ecai.tax2_normalizar_lista('perfil', '["electricista","no_aplica","x"]')->'ok' = '["electricista"]'
+     AND ecai.tax2_normalizar_lista('perfil', '["electricista","no_aplica","x"]')->'invalidos' = '["x"]', 'listas';
+  ASSERT (SELECT (valor->>'educacion')::numeric FROM ecai.config WHERE clave = 'estrategia.mezcla_objetivo') = 0.5, 'mezcla 50/20/30 configurable';
+  ASSERT ecai.mc_mecanismos_reglas('Hasta 20% OFF en 6 cuotas sin interés y envío gratis. Sólo por hoy') =
+         ARRAY['descuento_porcentaje','cuotas_sin_interes','envio_gratis','oferta_tiempo_limitado'], 'mecanismos por reglas';
+  INSERT INTO ecai.mc_estructura (audiencia_id, tipo, id, nombre, datos) VALUES ('L1', 'etiqueta', '901', 'Electricistas', '{}'),
+    ('L1', 'etiqueta', '902', 'Segmento: VIP', '{}'), ('L1', 'etiqueta', '903', 'EMPLEADO', '{}') ON CONFLICT DO NOTHING;
+  PERFORM ecai.mc_guardar_destinatarios('C1', '{"segment_opts":{"match":"any","conditions":[{"condition_type":"StaticSegment","field":"static_segment","op":"static_is","value":901},{"condition_type":"StaticSegment","field":"static_segment","op":"static_is","value":902},{"condition_type":"StaticSegment","field":"static_segment","op":"static_not","value":903}]}}');
+  r := ecai.mc_declarado_v2('C1');
+  ASSERT r->'perfil' = '["electricista"]' AND r->'comportamiento' = '["alto_valor"]', format('declarado v2 sin las excluidas: %s', r);
+  ASSERT ecai.marca_normalizar('Schneider') = 'schneider_electric' AND ecai.marca_normalizar('LEDVACE') = 'ledvance', 'alias de marcas';
+  r := ecai.mc_guardar_clasificacion_v4(e, 'C1', 995, 1, 'gpt-6-luna', '{"categoria_principal":"electricidad.proteccion","categorias_secundarias":["electricidad.proteccion","iluminacion","zzz"],"seccion_inferida":"beneficios_electro","objetivo_principal":"conversion","objetivo_secundario":"conversion","tipo_contenido":"promocional","formato":"producto_destacado","nivel_tecnico":"intermedio","perfil_inferido":["electricista"],"ciclo_inferido":[],"mecanismos":["envio_gratis","regalo"],"marcas":["Schneider","Marca Nueva SA"],"alcance":"provincial","geografia":{"provincias":["Misiones","Atlantida"],"localidades":["Oberá"],"sucursales":[]},"canales":["tienda_online"],"ocasion":"ninguna","confianza":{"global":0.8,"categoria":0.9},"evidencia":{"categoria":"mirá [enlace]"}}', '{"usa_contenido":true,"costo_usd":0.0001}');
+  ASSERT jsonb_array_length(r->'validacion') = 2 AND r->'marcas_propuestas' = '["marca_nueva_sa"]' AND r->'geografia_propuesta' = '["localidad:obera"]', format('v4: %s', r);
+  ASSERT (SELECT categorias_secundarias = ARRAY['iluminacion.general'] AND objetivo_secundario = 'no_aplica' AND ciclo_inferido = ARRAY['desconocido']
+            AND ocasion = 'no_aplica' AND marcas = ARRAY['schneider_electric','marca_nueva_sa'] AND perfil_declarado = ARRAY['electricista']
+            AND geografia->'provincias' = '["misiones"]' AND (evidencia_verificada->>'categoria')::boolean
+          FROM ecai.mc_clasificacion_v2 WHERE campana_id = 'C1' AND prompt_version = 995), 'clasificación v4 normalizada';
+  ASSERT EXISTS (SELECT 1 FROM ecai.v_marcas_propuestas WHERE codigo = 'marca_nueva_sa' AND campanas_n = 1), 'marca nueva para el resumen semanal';
+  PERFORM ecai.mc_guardar_clasificacion_v4(e, 'C1', 995, 2, 'gpt-6-luna', '{"categoria_principal":"electricidad.proteccion","perfil_inferido":["electricista"],"mecanismos":["envio_gratis"]}');
+  ASSERT (SELECT igual_categoria AND igual_perfil AND igual_mecanismos AND NOT igual_seccion FROM ecai.v_clasificacion_v2_consistencia WHERE campana_id = 'C1' AND prompt_version = 995), 'consistencia v2';
+  ASSERT ecai.mc_revision_guardar('[{"campana":"C1","version":995,"campo":"categoria_principal","revisor":"claude","veredicto":"correcto"},{"campana":"C1","version":995,"campo":"seccion_inferida","revisor":"claude","veredicto":"incorrecto"},{"campana":"C1","version":995,"campo":"formato","revisor":"claude","veredicto":"ambiguo"}]') = 3, 'revisión guardada';
+  ASSERT (SELECT precision FROM ecai.v_precision_v2 WHERE prompt_version = 995 AND campo = 'categoria_principal') = 1.00, 'precisión por campo';
+  ASSERT (SELECT confianza_declarada FROM ecai.v_confianza_vs_precision WHERE prompt_version = 995 LIMIT 1) IS NOT NULL, 'calibración';
+  ASSERT jsonb_array_length(ecai.mc_muestra_para_clasificar_v2('TEST', 995, 1)) = 0 AND jsonb_array_length(ecai.mc_muestra_para_clasificar_v2('TEST', 994, 1)) = 1, 'lote v2';
+  ASSERT EXISTS (SELECT 1 FROM ecai.v_clasificacion_v1_en_v2 WHERE campana_id = 'C1' AND tipo = 'directa'), 'v1 traducida a v2';
+  ASSERT ecai.prompt_obtener('clasificacion.campana')->>'sistema' LIKE '%electricidad.domotica%' AND ecai.prompt_obtener('clasificacion.campana')->>'sistema' LIKE '%profesional_sin_distinguir%', 'prompt v4 activo';
+  ASSERT (ecai.taxonomia_validar_catalogo()->>'disponible') IS NOT NULL, 'validación de catálogo';
+  RAISE NOTICE 'PASS 19 taxonomía v2 y clasificación v4';
 END $$;
 
 ROLLBACK;
