@@ -90,6 +90,14 @@ BEGIN
   SELECT count(*) INTO n FROM ecai.mc_campanas WHERE id = 'C1';
   ASSERT n = 1 AND (SELECT asunto FROM ecai.mc_campanas WHERE id = 'C1') = 'Hola 2', 'upsert de campañas';
   RAISE NOTICE 'PASS 12 upsert idempotente';
+  -- 13. Repetir la auditoría el mismo día no duplica métricas y guarda la sincronización de la tienda
+  r := ecai.mc_guardar_auditoria(e, '{"tiendas":[{"id":"S1","list_id":"L1","currency_code":"ARS","sincronizacion":{"productos":5}}],"reportes":[{"id":"C1","emails_sent":10,"opens":{"unique_opens":5}}]}');
+  r := ecai.mc_guardar_auditoria(e, '{"reportes":[{"id":"C1","emails_sent":10,"opens":{"unique_opens":6}}]}');
+  SELECT count(*) INTO n FROM ecai.mc_metricas WHERE campana_id = 'C1';
+  ASSERT n = 1, format('esperaba 1 fila de métricas por día, hay %s', n);
+  ASSERT (SELECT aperturas_unicas FROM ecai.mc_metricas WHERE campana_id = 'C1') = 6, 'la segunda corrida debe actualizar';
+  ASSERT (SELECT sincronizacion->>'productos' FROM ecai.mc_tiendas WHERE id = 'S1') = '5', 'sincronización de tienda';
+  RAISE NOTICE 'PASS 13 métricas idempotentes por día';
 END $$;
 
 ROLLBACK;

@@ -1,0 +1,330 @@
+{
+  "id": "vU7yj9cbxxJ4cDWi",
+  "name": "ECAI · WF01 · Auditoría Mailchimp (lectura)",
+  "active": false,
+  "nodes": [
+    {
+      "id": "t",
+      "name": "Semanal lunes 04:30",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "30 4 * * 1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "i",
+      "name": "Iniciar ejecución",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT ecai.ejecucion_iniciar('ECAI · WF01 · Auditoría Mailchimp', $1, '{}'::jsonb, NULL) AS e",
+        "options": {
+          "queryReplacement": "={{ [ $execution.id ] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "Aipnf5qF5Gfy5PxP",
+          "name": "Postgres account 3"
+        }
+      }
+    },
+    {
+      "id": "a",
+      "name": "Fase A",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const e = $('Iniciar ejecución').first().json.e;\nconst mc = e.config.config.mailchimp;\nconst L = mc.audiencia_principal, dc = mc.datacenter;\nconst reqs = [\n  ['listas', '/lists?count=100&fields=total_items,lists.id,lists.name,lists.stats,lists.date_created,lists.list_rating,lists.double_optin,lists.marketing_permissions,lists.email_type_option'],\n  ['categorias', '/lists/' + L + '/interest-categories?count=100&fields=total_items,categories.id,categories.title,categories.type'],\n  ['segmentos_total', '/lists/' + L + '/segments?count=1&fields=total_items'],\n  ['campos', '/lists/' + L + '/merge-fields?count=100&fields=total_items,merge_fields.merge_id,merge_fields.tag,merge_fields.name,merge_fields.type,merge_fields.required,merge_fields.public'],\n  ['tiendas', '/ecommerce/stores?count=100&fields=total_items,stores.id,stores.list_id,stores.name,stores.platform,stores.currency_code,stores.money_format,stores.created_at,stores.updated_at,stores.domain,stores.is_syncing,stores.list_is_active,stores.primary_locale'],\n  ['campanas_total', '/campaigns?count=1&fields=total_items'],\n  ['reportes_total', '/reports?count=1&fields=total_items'],\n];\nreturn reqs.map(([etiqueta, path]) => ({ json: { etiqueta, path, datacenter: dc } }));"
+      }
+    },
+    {
+      "id": "b",
+      "name": "MC · fase A",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "value": "ZDWzWK32L2kdAKY1",
+          "mode": "id"
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "c",
+      "name": "Fase B",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const e = $('Iniciar ejecución').first().json.e;\nconst mc = e.config.config.mailchimp;\nconst L = mc.audiencia_principal, dc = mc.datacenter, MAX = Number(mc.max_campanas_auditoria || 2000);\nconst A = $('Fase A').all().map(i => i.json), RA = $('MC · fase A').all().map(i => i.json);\nif (A.length !== RA.length) throw new Error('WF01: respuestas de fase A desalineadas');\nconst by = {}; A.forEach((a, i) => by[a.etiqueta] = RA[i]);\nconst out = [];\nfor (const c of (by.categorias.categories || []))\n  out.push(['intereses:' + c.id, '/lists/' + L + '/interest-categories/' + c.id + '/interests?count=100&fields=interests.id,interests.name,interests.subscriber_count,interests.category_id']);\nconst ts = by.segmentos_total.total_items || 0;\nfor (let o = 0; o < ts; o += 1000)\n  out.push(['segmentos', '/lists/' + L + '/segments?count=1000&offset=' + o + '&fields=segments.id,segments.name,segments.member_count,segments.type,segments.created_at,segments.updated_at,segments.options']);\nconst tc = Math.min(by.campanas_total.total_items || 0, MAX);\nfor (let o = 0; o < tc; o += 500)\n  out.push(['campanas', '/campaigns?count=500&offset=' + o + '&sort_field=create_time&sort_dir=DESC&fields=campaigns.id,campaigns.web_id,campaigns.type,campaigns.status,campaigns.emails_sent,campaigns.send_time,campaigns.create_time,campaigns.recipients.list_id,campaigns.recipients.segment_opts,campaigns.recipients.segment_text,campaigns.recipients.recipient_count,campaigns.settings.subject_line,campaigns.settings.preview_text,campaigns.settings.title,campaigns.settings.from_name,campaigns.tracking.ecomm360,campaigns.tracking.google_analytics,campaigns.tracking.opens,campaigns.tracking.html_clicks']);\nconst tr = Math.min(by.reportes_total.total_items || 0, MAX);\nfor (let o = 0; o < tr; o += 500)\n  out.push(['reportes', '/reports?count=500&offset=' + o + '&fields=reports.id,reports.list_id,reports.type,reports.emails_sent,reports.send_time,reports.bounces,reports.opens,reports.clicks,reports.unsubscribed,reports.abuse_reports,reports.ecommerce']);\n// Sincronización PrestaShop → Mailchimp: solo conteos y pedidos sin datos personales\nfor (const s of (by.tiendas.stores || [])) {\n  const p = '/ecommerce/stores/' + s.id;\n  out.push(['tienda:' + s.id + ':productos', p + '/products?count=1&fields=total_items']);\n  out.push(['tienda:' + s.id + ':clientes', p + '/customers?count=1&fields=total_items']);\n  out.push(['tienda:' + s.id + ':carritos', p + '/carts?count=1&fields=total_items']);\n  out.push(['tienda:' + s.id + ':promos', p + '/promo-rules?count=1&fields=total_items']);\n  out.push(['tienda:' + s.id + ':pedidos', p + '/orders?count=1000&fields=total_items,orders.id,orders.processed_at_foreign,orders.updated_at_foreign,orders.currency_code,orders.order_total,orders.campaign_id,orders.financial_status']);\n}\nif (!out.length) out.push(['ping', '/ping']);\nreturn out.map(([etiqueta, path]) => ({ json: { etiqueta, path, datacenter: dc } }));"
+      }
+    },
+    {
+      "id": "d",
+      "name": "MC · fase B",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1100,
+        0
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "value": "ZDWzWK32L2kdAKY1",
+          "mode": "id"
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "e",
+      "name": "Analizar",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Consolida la auditoría y detecta problemas. Sin datos personales: no se leen miembros.\nconst e = $('Iniciar ejecución').first().json.e;\nconst L = e.config.config.mailchimp.audiencia_principal;\nconst A = $('Fase A').all().map(i => i.json), RA = $('MC · fase A').all().map(i => i.json);\nconst B = $('Fase B').all().map(i => i.json), RB = $('MC · fase B').all().map(i => i.json);\nif (B.length !== RB.length) throw new Error('WF01: respuestas de fase B desalineadas');\nconst a = {}; A.forEach((x, i) => a[x.etiqueta] = RA[i]);\nconst listas = a.listas.lists || [], categorias = a.categorias.categories || [], campos = a.campos.merge_fields || [], tiendas = a.tiendas.stores || [];\nlet intereses = [], segmentos = [], campanas = [], reportes = [];\nconst sinc = {};\nB.forEach((x, i) => {\n  const r = RB[i];\n  if (x.etiqueta.startsWith('intereses:')) intereses.push(...(r.interests || []));\n  else if (x.etiqueta === 'segmentos') segmentos.push(...(r.segments || []));\n  else if (x.etiqueta === 'campanas') campanas.push(...(r.campaigns || []));\n  else if (x.etiqueta === 'reportes') reportes.push(...(r.reports || []));\n  else if (x.etiqueta.startsWith('tienda:')) { const [, id, k] = x.etiqueta.split(':'); (sinc[id] = sinc[id] || {})[k] = r; }\n});\nconst estructura = [\n  ...categorias.map(c => ({ audiencia_id: L, tipo: 'grupo', id: c.id, nombre: c.title, miembros: null, datos: c })),\n  ...intereses.map(i => ({ audiencia_id: L, tipo: 'interes', id: i.id, nombre: i.name, miembros: Number(i.subscriber_count || 0), datos: i })),\n  ...segmentos.map(s => ({ audiencia_id: L, tipo: s.type === 'static' ? 'etiqueta' : 'segmento', id: String(s.id), nombre: s.name, miembros: s.member_count, datos: s })),\n  ...campos.map(f => ({ audiencia_id: L, tipo: 'campo', id: String(f.merge_id), nombre: f.tag + ' · ' + f.name, miembros: null, datos: f })),\n];\n\nconst C = $('Fase C').all().map(i => i.json), RC = $('MC · fase C').all().map(i => i.json);\nif (C.length !== RC.length) throw new Error('WF01: respuestas de fase C desalineadas');\nC.forEach((x, i) => { const m = /^tienda:(.+):pedidos_ult$/.exec(x.etiqueta); if (m) (sinc[m[1]] = sinc[m[1]] || {}).pedidos_ult = RC[i]; });\nconst DIA = 86400000, ahora = Date.now();\nfor (const t of tiendas) {\n  const s = sinc[t.id] || {}, vistos = new Set(), ped = [...(s.pedidos?.orders || []), ...(s.pedidos_ult?.orders || [])].filter(o => !vistos.has(o.id) && vistos.add(o.id));\n  const fechas = ped.map(o => new Date(o.processed_at_foreign || o.updated_at_foreign || 0).getTime()).filter(x => x > 0).sort((p, q) => p - q);\n  const ult = fechas.length ? fechas[fechas.length - 1] : null;\n  t.sincronizacion = {\n    productos: s.productos?.total_items ?? null, clientes: s.clientes?.total_items ?? null, carritos: s.carritos?.total_items ?? null,\n    reglas_promo: s.promos?.total_items ?? null, pedidos: s.pedidos?.total_items ?? null, pedidos_leidos: ped.length,\n    primer_pedido_leido: fechas.length ? new Date(fechas[0]).toISOString() : null, ultimo_pedido: ult ? new Date(ult).toISOString() : null,\n    dias_desde_ultimo_pedido: ult ? Math.floor((ahora - ult) / DIA) : null,\n    pedidos_30d: fechas.filter(f => f > ahora - 30 * DIA).length, pedidos_90d: fechas.filter(f => f > ahora - 90 * DIA).length,\n    pedidos_con_campana: ped.filter(o => o.campaign_id).length, monedas_pedidos: [...new Set(ped.map(o => o.currency_code).filter(Boolean))],\n    estados_pago: ped.reduce((m, o) => (m[o.financial_status || 'sin_dato'] = (m[o.financial_status || 'sin_dato'] || 0) + 1, m), {}),\n    is_syncing: t.is_syncing ?? null,\n  };\n}\nconst med = arr => { const v = arr.filter(x => typeof x === 'number' && !isNaN(x)).sort((p, q) => p - q); if (!v.length) return null; const m = Math.floor(v.length / 2); return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; };\nconst r4 = x => x === null ? null : Math.round(x * 10000) / 10000;\nconst enviadas = campanas.filter(c => c.status === 'sent');\nconst hace12 = Date.now() - 365 * 86400000;\nconst ult12 = enviadas.filter(c => c.send_time && new Date(c.send_time).getTime() > hace12);\nconst idsUlt12 = new Set(ult12.map(c => c.id));\nconst rep12 = reportes.filter(r => idsUlt12.has(r.id));\nconst sinSeg = ult12.filter(c => !c.recipients?.segment_opts || !Object.keys(c.recipients.segment_opts).length);\nconst sinPre = ult12.filter(c => !c.settings?.preview_text);\nconst sinEcomm = ult12.filter(c => c.tracking && c.tracking.ecomm360 === false);\nconst sinGA = ult12.filter(c => !c.tracking?.google_analytics);\nconst monedasTienda = [...new Set(tiendas.map(t => t.currency_code))];\nconst monedasRep = [...new Set(reportes.map(r => r.ecommerce?.currency_code).filter(Boolean))];\nconst conIngresos = rep12.filter(r => Number(r.ecommerce?.total_revenue || 0) > 0);\nconst etiquetas = segmentos.filter(s => s.type === 'static');\nconst etiqAfinidad = etiquetas.filter(s => /^(Afinidad|Segmento): /.test(s.name));\nconst campoPerfil = campos.filter(f => /PROF|TIPO|RUBRO|OFICIO|PERFIL|CLIENTE/i.test(f.tag + ' ' + f.name));\nconst lista = listas.find(l => l.id === L) || {};\nconst st = lista.stats || {};\nconst H = [], h = (codigo, severidad, detalle, dato) => H.push({ codigo, severidad, detalle, dato });\nif (listas.length > 1) h('varias_audiencias', 'media', 'Hay ' + listas.length + ' audiencias; Mailchimp cobra por contacto en cada una y la segmentación debe hacerse dentro de la principal.', listas.map(l => ({ id: l.id, nombre: l.name, miembros: l.stats?.member_count })));\nif (!tiendas.length) h('sin_tienda_ecommerce', 'alta', 'No hay tienda e-commerce conectada: los ingresos por campaña no son confiables.', null);\nif (monedasTienda.some(m => m !== 'ARS')) h('moneda_tienda', 'alta', 'La tienda informa una moneda distinta de ARS: ingresos no comparables sin conversión.', monedasTienda);\nif (monedasRep.length > 1 || monedasRep.some(m => m !== 'ARS')) h('moneda_reportes', 'alta', 'Los reportes informan monedas ' + monedasRep.join(', ') + '. Verificar antes de usar ingresos como KPI.', monedasRep);\nif (ult12.length && conIngresos.length / ult12.length < 0.3) h('atribucion_baja', 'media', 'Solo ' + conIngresos.length + ' de ' + ult12.length + ' campañas de los últimos 12 meses tienen ingresos atribuidos.', null);\nif (ult12.length && sinSeg.length / ult12.length > 0.5) h('envios_sin_segmentar', 'media', sinSeg.length + ' de ' + ult12.length + ' campañas de los últimos 12 meses fueron a toda la audiencia.', null);\nif (ult12.length && sinPre.length / ult12.length > 0.3) h('sin_preheader', 'baja', sinPre.length + ' de ' + ult12.length + ' campañas sin preheader.', null);\nif (sinEcomm.length) h('ecomm360_desactivado', 'media', sinEcomm.length + ' campañas recientes sin seguimiento e-commerce.', null);\nif (ult12.length && sinGA.length / ult12.length > 0.5) h('sin_utm_ga', 'media', sinGA.length + ' de ' + ult12.length + ' campañas sin parámetros de Google Analytics.', null);\nif (!categorias.length) h('sin_intereses_declarados', 'alta', 'La audiencia no tiene grupos de interés: no hay forma de registrar intereses declarados (profesional/consumidor, rubros).', null);\nif (!campoPerfil.length) h('sin_campo_perfil', 'alta', 'No hay campo que distinga profesional de consumidor final.', campos.map(f => f.tag));\nif (!etiqAfinidad.length) h('sin_etiquetas_afinidad', 'media', 'No se encontraron las etiquetas Afinidad:/Segmento: del workflow de afinidad.', null);\nif (lista.double_optin === false) h('sin_doble_optin', 'baja', 'La audiencia no usa doble opt-in.', null);\nfor (const t of tiendas) { const y = t.sincronizacion;\n  if (t.is_syncing) h('tienda_sincronizando', 'media', 'La tienda ' + t.name + ' figura con sincronización inicial en curso (is_syncing): Mailchimp no dispara automatizaciones de e-commerce.', t.id);\n  if (!y.productos) h('tienda_sin_productos', 'alta', 'La tienda ' + t.name + ' no tiene productos sincronizados: no hay recomendaciones ni bloques de producto.', t.id);\n  if (!y.pedidos) h('tienda_sin_pedidos', 'alta', 'La tienda ' + t.name + ' no tiene pedidos sincronizados: no hay atribución de ventas.', t.id);\n  else if (y.dias_desde_ultimo_pedido === null || y.dias_desde_ultimo_pedido > 30) h('tienda_pedidos_desactualizados', 'alta', 'El último pedido sincronizado de ' + t.name + ' tiene ' + y.dias_desde_ultimo_pedido + ' días (de ' + y.pedidos_leidos + ' leídos): la sincronización parece detenida.', y.ultimo_pedido);\n  if (y.pedidos && y.pedidos > y.pedidos_leidos) h('pedidos_muestra_parcial', 'info', 'Se leyeron ' + y.pedidos_leidos + ' de ' + y.pedidos + ' pedidos (los 1000 más antiguos y los 1000 más recientes); las proporciones son sobre esa muestra.', null);\n  if (y.pedidos_leidos && y.pedidos_con_campana / y.pedidos_leidos < 0.05) h('pedidos_sin_campana', 'media', 'Solo ' + y.pedidos_con_campana + ' de ' + y.pedidos_leidos + ' pedidos leídos tienen campaña asociada.', null);\n  if (!y.carritos) h('sin_carritos', 'media', 'La tienda ' + t.name + ' no sincroniza carritos: no es posible el recordatorio de carrito abandonado.', t.id);\n  if (y.monedas_pedidos.some(m => m !== 'ARS')) h('moneda_pedidos', 'alta', 'Los pedidos informan monedas ' + y.monedas_pedidos.join(', ') + '.', y.monedas_pedidos);\n}\nconst resumen = {\n  audiencia: { id: L, nombre: lista.name, miembros: st.member_count, bajas: st.unsubscribe_count, limpiados: st.cleaned_count, tasa_apertura_prom: st.open_rate, tasa_clic_prom: st.click_rate, ultimo_envio: st.campaign_last_sent },\n  audiencias: listas.length, grupos: categorias.length, intereses: intereses.length, segmentos_guardados: segmentos.length - etiquetas.length,\n  etiquetas: etiquetas.length, etiquetas_afinidad: etiqAfinidad.map(s => ({ nombre: s.name, miembros: s.member_count })), campos: campos.length,\n  tiendas: tiendas.map(t => ({ id: t.id, nombre: t.name, plataforma: t.platform, moneda: t.currency_code, dominio: t.domain, sincronizacion: t.sincronizacion })),\n  campanas_total: campanas.length, campanas_enviadas: enviadas.length, enviadas_12m: ult12.length,\n  por_mes_12m: r4(ult12.length / 12),\n  mediana_12m: { apertura: r4(med(rep12.map(r => r.opens?.open_rate))), clic: r4(med(rep12.map(r => r.clicks?.click_rate))),\n    baja: r4(med(rep12.map(r => r.emails_sent ? r.unsubscribed / r.emails_sent : null))), rebote_duro: r4(med(rep12.map(r => r.emails_sent ? (r.bounces?.hard_bounces || 0) / r.emails_sent : null))) },\n  ingresos_12m: { campanas_con_ingresos: conIngresos.length, total: Math.round(conIngresos.reduce((s, r) => s + Number(r.ecommerce.total_revenue || 0), 0)), monedas: monedasRep },\n  hallazgos: H.length,\n};\nreturn [{ json: { payload: { audiencias: listas, estructura, tiendas, campanas, reportes, resumen, hallazgos: H }, resumen, hallazgos: H } }];"
+      }
+    },
+    {
+      "id": "f",
+      "name": "Guardar en ecai",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        1540,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT ecai.mc_guardar_auditoria($1::uuid, $2::jsonb) AS guardado",
+        "options": {
+          "queryReplacement": "={{ [ $('Iniciar ejecución').first().json.e.ejecucion_id, JSON.stringify($json.payload) ] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "Aipnf5qF5Gfy5PxP",
+          "name": "Postgres account 3"
+        }
+      }
+    },
+    {
+      "id": "g",
+      "name": "Finalizar ejecución",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        1760,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT ecai.ejecucion_finalizar($1::uuid, 'ok', $2::jsonb) AS fin",
+        "options": {
+          "queryReplacement": "={{ [ $('Iniciar ejecución').first().json.e.ejecucion_id, JSON.stringify({ guardado: $json.guardado, resumen: $('Analizar').first().json.resumen, hallazgos: $('Analizar').first().json.hallazgos }) ] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "Aipnf5qF5Gfy5PxP",
+          "name": "Postgres account 3"
+        }
+      }
+    },
+    {
+      "id": "e5ec6526-888e-4301-a0f4-7356c1c1cf66",
+      "name": "Fase C",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        200
+      ],
+      "parameters": {
+        "jsCode": "// Último tramo de pedidos: Mailchimp los devuelve del más antiguo al más nuevo\nconst e = $('Iniciar ejecución').first().json.e;\nconst dc = e.config.config.mailchimp.datacenter;\nconst B = $('Fase B').all().map(i => i.json), RB = $('MC · fase B').all().map(i => i.json);\nif (B.length !== RB.length) throw new Error('WF01: respuestas de fase B desalineadas');\nconst out = [];\nB.forEach((x, i) => {\n  const m = /^tienda:(.+):pedidos$/.exec(x.etiqueta);\n  const total = Number(RB[i].total_items || 0);\n  if (m && total > 1000)\n    out.push(['tienda:' + m[1] + ':pedidos_ult', '/ecommerce/stores/' + m[1] + '/orders?count=1000&offset=' + (total - 1000) + '&fields=orders.id,orders.processed_at_foreign,orders.updated_at_foreign,orders.currency_code,orders.order_total,orders.campaign_id,orders.financial_status']);\n});\nif (!out.length) out.push(['ping', '/ping']);\nreturn out.map(([etiqueta, path]) => ({ json: { etiqueta, path, datacenter: dc } }));"
+      }
+    },
+    {
+      "id": "205e8fb6-c0fe-4f3c-9ea2-e2bf51bc1648",
+      "name": "MC · fase C",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1540,
+        200
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "value": "ZDWzWK32L2kdAKY1",
+          "mode": "id"
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Semanal lunes 04:30": {
+      "main": [
+        [
+          {
+            "node": "Iniciar ejecución",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Iniciar ejecución": {
+      "main": [
+        [
+          {
+            "node": "Fase A",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fase A": {
+      "main": [
+        [
+          {
+            "node": "MC · fase A",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MC · fase A": {
+      "main": [
+        [
+          {
+            "node": "Fase B",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fase B": {
+      "main": [
+        [
+          {
+            "node": "MC · fase B",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MC · fase B": {
+      "main": [
+        [
+          {
+            "node": "Fase C",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analizar": {
+      "main": [
+        [
+          {
+            "node": "Guardar en ecai",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guardar en ecai": {
+      "main": [
+        [
+          {
+            "node": "Finalizar ejecución",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fase C": {
+      "main": [
+        [
+          {
+            "node": "MC · fase C",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MC · fase C": {
+      "main": [
+        [
+          {
+            "node": "Analizar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Argentina/Buenos_Aires",
+    "availableInMCP": false,
+    "errorWorkflow": "CMl1kUuUPqN0BQXU",
+    "callerPolicy": "workflowsFromSameOwner"
+  }
+}

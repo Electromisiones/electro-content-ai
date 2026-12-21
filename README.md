@@ -16,8 +16,8 @@ Sistema de inteligencia de marketing de Electro Misiones: investiga, propone, ej
 sql/migrations/   Migraciones del schema ecai (idempotentes, en orden)
 sql/tests/        Pruebas de funciones SQL (corren en una transacción que se revierte)
 n8n/workflows/    Exportaciones JSON de los workflows ECAI (sin secretos)
-docs/             Inventario, decisiones técnicas, permisos, plan de rotación y pruebas
-scripts/          Utilidades (exportar workflows desde la API de n8n)
+docs/             Inventario, decisiones técnicas, permisos, plan de rotación, pruebas e informe de calidad de datos
+scripts/          Utilidades (exportar workflows desde la API de n8n, probar el SQL en un PostgreSQL local)
 ```
 
 ## Workflows ECAI en n8n
@@ -27,8 +27,9 @@ scripts/          Utilidades (exportar workflows desde la API de n8n)
 | ECAI · WF00 · OpenAI | jvtqwd8FDcZbW7R4 | Única puerta a OpenAI: prompt versionado, modelo por rol, presupuesto, registro de tokens y costo | Desactivado |
 | ECAI · WF00 · Errores | CMl1kUuUPqN0BQXU | Error workflow: registra en `ecai.errores` y avisa por email | Desactivado |
 | ECAI · tool · Mailchimp GET (lectura) | ZDWzWK32L2kdAKY1 | Herramienta de solo lectura con lista blanca de rutas | Desactivado |
-| ECAI · WF01 · Auditoría Mailchimp (lectura) | vU7yj9cbxxJ4cDWi | Audiencias, grupos, segmentos, etiquetas, campos, tiendas, campañas y métricas → `ecai` | Desactivado |
-| ECAI · TEST · WF00 | 2nEqMDjym3wQXae6 | Prueba de extremo a extremo de WF00 + pruebas SQL | Desactivado |
+| ECAI · WF01 · Auditoría Mailchimp (lectura) | vU7yj9cbxxJ4cDWi | Audiencias, grupos, segmentos, etiquetas, campos, tienda y su sincronización con PrestaShop, campañas y métricas → `ecai` | Desactivado |
+| ECAI · TEST · WF00 | 2nEqMDjym3wQXae6 | Prueba de extremo a extremo de WF00 + pruebas SQL (13) | Desactivado |
+| ECAI · TEST · WF01 validación (lectura) | OHrYjyknsnDRiqZp | Relee tres campañas reales de Mailchimp y las compara con `ecai` | Desactivado |
 | ECAI · util · Migraciones SQL | pewyXfufFLYuf7f1 | Aplica migraciones en Neon | Desactivado |
 | ECAI · util · Inspección Neon (solo lectura) | kJLcdSsB8QsjAOWW | Consultas de verificación | Desactivado |
 

@@ -1,0 +1,148 @@
+{
+  "id": "OHrYjyknsnDRiqZp",
+  "name": "ECAI · TEST · WF01 validación (lectura)",
+  "active": false,
+  "nodes": [
+    {
+      "id": "949474b8-1a07-4a17-8ed9-40c49adeb2b7",
+      "name": "Ejecutar",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 0 1 1 *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "35e39ecb-43ca-42d1-a309-5d5a784db422",
+      "name": "Campañas a validar",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Validación de solo lectura: relee de Mailchimp tres campañas reales y compara con ecai\nconst ids = [\"0c6138ce43\",\"2f52c2de85\",\"7fe28b39f7\"];\nreturn ids.map(id => ({ json: { etiqueta: id, datacenter: 'us17', path: '/reports/' + id + '?fields=id,campaign_title,subject_line,list_id,emails_sent,send_time,bounces,opens,clicks,unsubscribed,abuse_reports,ecommerce' } }));"
+      }
+    },
+    {
+      "id": "382988ee-63cb-43d0-b3d4-6449c94b9f0a",
+      "name": "MC · reportes",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "value": "ZDWzWK32L2kdAKY1",
+          "mode": "id"
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "fdd82a2f-87d2-4267-b0e9-a22d397cce8c",
+      "name": "Leer ecai",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT m.campana_id, m.dia, m.enviados, m.entregados, m.rebotes_duros, m.rebotes_blandos, m.aperturas_unicas, m.tasa_apertura, m.clics_unicos, m.tasa_clic, m.bajas, m.quejas, m.pedidos, m.ingresos, m.moneda, c.asunto, c.enviada_en, c.audiencia_id FROM ecai.mc_metricas m JOIN ecai.mc_campanas c ON c.id = m.campana_id WHERE m.campana_id = ANY(ARRAY['0c6138ce43','2f52c2de85','7fe28b39f7']) AND m.dia = (SELECT max(dia) FROM ecai.mc_metricas)",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "Aipnf5qF5Gfy5PxP",
+          "name": "Postgres account 3"
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "82e556d2-77a6-47b5-82fe-4383981847f7",
+      "name": "Comparar",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const R = $('MC · reportes').all().map(i => i.json);\nconst E = $('Leer ecai').all().map(i => i.json);\nconst num = x => x === null || x === undefined ? null : Number(x);\nconst resultados = R.map(r => {\n  const e = E.find(x => x.campana_id === r.id);\n  if (!e) return { campana: r.id, ok: false, motivo: 'no está en ecai' };\n  const pares = {\n    asunto: [r.subject_line, e.asunto],\n    enviada_en: [new Date(r.send_time).toISOString(), new Date(e.enviada_en).toISOString()],\n    audiencia: [r.list_id, e.audiencia_id],\n    enviados: [r.emails_sent, num(e.enviados)],\n    rebotes_duros: [r.bounces.hard_bounces, num(e.rebotes_duros)],\n    rebotes_blandos: [r.bounces.soft_bounces, num(e.rebotes_blandos)],\n    aperturas_unicas: [r.opens.unique_opens, num(e.aperturas_unicas)],\n    tasa_apertura: [Math.round(r.opens.open_rate * 1e6) / 1e6, Math.round(num(e.tasa_apertura) * 1e6) / 1e6],\n    clics_unicos: [r.clicks.unique_subscriber_clicks, num(e.clics_unicos)],\n    tasa_clic: [Math.round(r.clicks.click_rate * 1e6) / 1e6, Math.round(num(e.tasa_clic) * 1e6) / 1e6],\n    bajas: [r.unsubscribed, num(e.bajas)],\n    quejas: [r.abuse_reports, num(e.quejas)],\n    pedidos: [r.ecommerce.total_orders, num(e.pedidos)],\n    ingresos: [r.ecommerce.total_revenue, num(e.ingresos)],\n    moneda: [r.ecommerce.currency_code, e.moneda],\n  };\n  const diferencias = Object.entries(pares).filter(([k, [a, b]]) => a !== b).map(([k, [a, b]]) => ({ campo: k, mailchimp: a, ecai: b }));\n  return { campana: r.id, asunto: r.subject_line, campos_comparados: Object.keys(pares).length, ok: diferencias.length === 0, diferencias, dia_ecai: e.dia };\n});\nreturn [{ json: { ok: resultados.every(x => x.ok), resultados } }];"
+      }
+    }
+  ],
+  "connections": {
+    "Ejecutar": {
+      "main": [
+        [
+          {
+            "node": "Campañas a validar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Campañas a validar": {
+      "main": [
+        [
+          {
+            "node": "MC · reportes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MC · reportes": {
+      "main": [
+        [
+          {
+            "node": "Leer ecai",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer ecai": {
+      "main": [
+        [
+          {
+            "node": "Comparar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Argentina/Buenos_Aires",
+    "availableInMCP": false,
+    "callerPolicy": "workflowsFromSameOwner"
+  }
+}

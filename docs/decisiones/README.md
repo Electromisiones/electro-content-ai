@@ -36,3 +36,15 @@ ECAI no reutiliza secretos escritos en otros workflows. La key de Mailchimp de E
 ## ADR-008 · Modo de prueba global
 
 `ecai.config.modo_prueba` arranca en `true`. Cada ejecución y cada consumo registran el modo con que corrieron. Las etapas de envío (WF06) deberán rechazar cualquier destinatario que no sea interno mientras sea `true`.
+
+## ADR-009 · Métricas de campaña: una foto por día
+
+`ecai.mc_metricas` tiene clave `(campana_id, dia)`, con `dia` en hora de Buenos Aires. Repetir WF01 el mismo día actualiza la foto; correrlo otro día agrega una nueva. Así las corridas repetidas no duplican y se conserva la evolución de cada campaña (aperturas y ventas tardías), que necesita WF07.
+
+## ADR-010 · Sincronización PrestaShop sin datos personales
+
+WF01 lee de `/ecommerce/stores/{id}` solo conteos (`fields=total_items`) de productos, clientes, carritos y reglas de promoción, y de los pedidos únicamente id, fechas, moneda, total, estado de pago y campaña asociada. Nunca nombres, emails ni direcciones. Como Mailchimp devuelve los pedidos del más antiguo al más nuevo, se leen los primeros 1000 y los últimos 1000. El resultado se guarda en `ecai.mc_tiendas.sincronizacion`.
+
+## ADR-011 · Acceso MCP y publicación
+
+Al despublicar un workflow, n8n 2.x vuelve a poner `availableInMCP` en falso. Para probar por MCP: activar `availableInMCP`, publicar, ejecutar, despublicar. Las exportaciones del repositorio quedan con `availableInMCP: false`.

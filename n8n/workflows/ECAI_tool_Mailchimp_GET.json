@@ -55,7 +55,13 @@
       },
       "retryOnFail": true,
       "maxTries": 3,
-      "waitBetweenTries": 3000
+      "waitBetweenTries": 3000,
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "ganNb6RRNgkPvuHP",
+          "name": "Mailchimp ECAI (lectura)"
+        }
+      }
     }
   ],
   "connections": {

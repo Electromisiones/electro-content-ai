@@ -1,0 +1,216 @@
+{
+  "id": "2nEqMDjym3wQXae6",
+  "name": "ECAI · TEST · WF00",
+  "active": false,
+  "nodes": [
+    {
+      "id": "t",
+      "name": "Ejecutar prueba",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 0 1 1 *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "s",
+      "name": "Pruebas SQL (rollback)",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "BEGIN;\nDO $$\nDECLARE r jsonb; e uuid; e2 jsonb; c jsonb; p jsonb; n int; vmax int;\nBEGIN\n  ASSERT ecai.modo_prueba() = true, 'modo_prueba debe arrancar en true';\n  RAISE NOTICE 'PASS 1 modo_prueba por defecto';\n  c := ecai.config_obtener();\n  ASSERT c->'modelos'->'investigador'->>'modelo' IS NOT NULL, 'falta modelo investigador';\n  ASSERT (c->'presupuesto'->>'bloqueado')::boolean = false, 'presupuesto no debería estar bloqueado';\n  RAISE NOTICE 'PASS 2 config_obtener';\n  r := ecai.ejecucion_iniciar('TEST', 'x1', '{\"a\":1}', 'test-idem-1');\n  e := (r->>'ejecucion_id')::uuid;\n  e2 := ecai.ejecucion_iniciar('TEST', 'x2', '{\"a\":1}', 'test-idem-1');\n  ASSERT (e2->>'duplicada')::boolean AND (e2->>'ejecucion_id')::uuid = e, 'la segunda ejecución debe detectarse como duplicada';\n  RAISE NOTICE 'PASS 3 idempotencia';\n  r := ecai.registrar_consumo(e, 'TEST', 'prueba', 'clasificador', 'gpt-6-luna',\n        '{\"prompt_tokens\":1000000,\"completion_tokens\":1000000,\"prompt_tokens_details\":{\"cached_tokens\":500000}}');\n  ASSERT (r->>'costo_usd')::numeric = 0.555, format('costo esperado 0.555, obtenido %s', r->>'costo_usd');\n  RAISE NOTICE 'PASS 4 costo con tokens cacheados';\n  UPDATE ecai.config SET valor = '0.5' WHERE clave = 'limite_costo_ejecucion_usd';\n  r := ecai.presupuesto_estado(e);\n  ASSERT (r->>'bloqueado')::boolean AND r->>'motivo' = 'limite_ejecucion', 'debe bloquear por límite de ejecución';\n  RAISE NOTICE 'PASS 5 límite por ejecución';\n  UPDATE ecai.config SET valor = '100' WHERE clave = 'limite_costo_ejecucion_usd';\n  UPDATE ecai.config SET valor = '0.5' WHERE clave = 'limite_costo_mensual_usd';\n  r := ecai.presupuesto_estado(NULL);\n  ASSERT (r->>'bloqueado')::boolean AND r->>'motivo' = 'limite_mensual', 'debe bloquear por límite mensual';\n  RAISE NOTICE 'PASS 6 límite mensual';\n  r := ecai.registrar_error('TEST', 'x1', 'Nodo', 'falla simulada', '{}');\n  ASSERT (SELECT estado FROM ecai.ejecuciones WHERE id = e) = 'error', 'la ejecución debe quedar en error';\n  RAISE NOTICE 'PASS 7 registrar_error';\n  BEGIN\n    PERFORM ecai.ejecucion_finalizar(e, 'ok', '{}');\n    RAISE EXCEPTION 'debió fallar';\n  EXCEPTION WHEN raise_exception THEN\n    IF SQLERRM = 'debió fallar' THEN RAISE; END IF;\n  END;\n  RAISE NOTICE 'PASS 8 no se finaliza una ejecución cerrada';\n  SELECT max(version) INTO vmax FROM ecai.prompts WHERE clave = 'sistema.prueba_humo';\n  p := ecai.prompt_publicar('sistema.prueba_humo', 'clasificador', 'v2 sistema', 'v2 texto', '[\"texto\"]', 'test');\n  ASSERT (p->>'version')::int = vmax + 1, 'debe crear una versión nueva';\n  ASSERT (SELECT estado FROM ecai.prompts WHERE clave = 'sistema.prueba_humo' AND version = vmax) = 'retirado', 'la versión anterior debe quedar retirada';\n  ASSERT ecai.prompt_obtener('sistema.prueba_humo', vmax)->>'sistema' <> 'v2 sistema', 'la versión anterior debe seguir disponible';\n  RAISE NOTICE 'PASS 9 versionado de prompts';\n  BEGIN\n    INSERT INTO ecai.memoria (tipo, clave, contenido, estado, origen) VALUES ('editorial', 'tono', 'x', 'confirmada', 'humano');\n    RAISE EXCEPTION 'debió fallar';\n  EXCEPTION WHEN check_violation THEN NULL;\n  END;\n  RAISE NOTICE 'PASS 10 memoria confirmada requiere confirmado_por';\n  r := ecai.mc_guardar_auditoria(e, '{\n    \"audiencias\":[{\"id\":\"L1\",\"name\":\"Lista\",\"stats\":{\"member_count\":10}}],\n    \"estructura\":[{\"audiencia_id\":\"L1\",\"tipo\":\"etiqueta\",\"id\":\"9\",\"nombre\":\"Afinidad: Hogar\",\"miembros\":3}],\n    \"tiendas\":[{\"id\":\"S1\",\"list_id\":\"L1\",\"name\":\"Tienda\",\"currency_code\":\"ARS\",\"platform\":\"PrestaShop\"}],\n    \"campanas\":[{\"id\":\"C1\",\"web_id\":1,\"type\":\"regular\",\"status\":\"sent\",\"recipients\":{\"list_id\":\"L1\"},\"settings\":{\"subject_line\":\"Hola\"},\"send_time\":\"2026-01-01T10:00:00Z\",\"emails_sent\":10}],\n    \"reportes\":[{\"id\":\"C1\",\"emails_sent\":10,\"bounces\":{\"hard_bounces\":1,\"soft_bounces\":0},\"opens\":{\"unique_opens\":4,\"open_rate\":0.4},\"clicks\":{\"unique_subscriber_clicks\":2,\"click_rate\":0.2},\"unsubscribed\":0,\"abuse_reports\":0,\"ecommerce\":{\"total_orders\":1,\"total_revenue\":1000,\"currency_code\":\"ARS\"}},\n                 {\"id\":\"HUERFANA\",\"emails_sent\":1}],\n    \"resumen\":{\"ok\":true},\"hallazgos\":[]}');\n  ASSERT (r->>'campanas')::int = 1 AND (r->>'metricas')::int = 1, format('guardado inesperado: %s', r);\n  ASSERT (SELECT entregados FROM ecai.mc_metricas WHERE campana_id = 'C1') = 9, 'entregados = enviados - rebotes';\n  RAISE NOTICE 'PASS 11 mc_guardar_auditoria (ignora reportes sin campaña)';\n  r := ecai.mc_guardar_auditoria(e, '{\"campanas\":[{\"id\":\"C1\",\"status\":\"sent\",\"settings\":{\"subject_line\":\"Hola 2\"}}]}');\n  SELECT count(*) INTO n FROM ecai.mc_campanas WHERE id = 'C1';\n  ASSERT n = 1 AND (SELECT asunto FROM ecai.mc_campanas WHERE id = 'C1') = 'Hola 2', 'upsert de campañas';\n  RAISE NOTICE 'PASS 12 upsert idempotente';\n  r := ecai.mc_guardar_auditoria(e, '{\"tiendas\":[{\"id\":\"S1\",\"list_id\":\"L1\",\"currency_code\":\"ARS\",\"sincronizacion\":{\"productos\":5}}],\"reportes\":[{\"id\":\"C1\",\"emails_sent\":10,\"opens\":{\"unique_opens\":5}}]}');\n  r := ecai.mc_guardar_auditoria(e, '{\"reportes\":[{\"id\":\"C1\",\"emails_sent\":10,\"opens\":{\"unique_opens\":6}}]}');\n  SELECT count(*) INTO n FROM ecai.mc_metricas WHERE campana_id = 'C1';\n  ASSERT n = 1, format('esperaba 1 fila de métricas por día, hay %s', n);\n  ASSERT (SELECT aperturas_unicas FROM ecai.mc_metricas WHERE campana_id = 'C1') = 6, 'la segunda corrida debe actualizar';\n  ASSERT (SELECT sincronizacion->>'productos' FROM ecai.mc_tiendas WHERE id = 'S1') = '5', 'sincronización de tienda';\n  RAISE NOTICE 'PASS 13 métricas idempotentes por día';\nEND $$;\nROLLBACK;\nSELECT 'PASS 13/13' AS pruebas_sql, (SELECT count(*) FROM ecai.ejecuciones WHERE workflow = 'TEST') AS residuos_test, (SELECT count(*) FROM ecai.mc_campanas WHERE id IN ('C1','HUERFANA')) AS residuos_mc;",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "Aipnf5qF5Gfy5PxP",
+          "name": "Postgres account 3"
+        }
+      }
+    },
+    {
+      "id": "i",
+      "name": "Iniciar ejecución",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT ecai.ejecucion_iniciar('ECAI · TEST · WF00', $1, '{}'::jsonb, NULL) AS e",
+        "options": {
+          "queryReplacement": "={{ [ $execution.id ] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "Aipnf5qF5Gfy5PxP",
+          "name": "Postgres account 3"
+        }
+      }
+    },
+    {
+      "id": "p",
+      "name": "Parámetros",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "jsCode": "return [{ json: { ejecucion_id: $json.e.ejecucion_id, workflow: 'ECAI · TEST · WF00', componente: 'prueba_humo', prompt_clave: 'sistema.prueba_humo', variables: { texto: 'hola electro' }, respuesta_json: true } }];"
+      }
+    },
+    {
+      "id": "x",
+      "name": "WF00 · OpenAI",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "value": "jvtqwd8FDcZbW7R4",
+          "mode": "id"
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "v",
+      "name": "Verificar",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const r = $json; const d = r.datos || {};\nconst checks = { respuesta_json: r.ok === true && d.ok === true, eco: String(d.eco || '').toLowerCase().includes('hola electro'),\n  costo_registrado: Number(r.consumo?.costo_usd) > 0, prompt_versionado: r.prompt?.version >= 1 && !!r.prompt?.hash,\n  presupuesto_ok: r.consumo?.presupuesto?.bloqueado === false };\nconst fallas = Object.entries(checks).filter(([, v]) => !v).map(([k]) => k);\nif (fallas.length) throw new Error('Prueba WF00 OpenAI fallida: ' + fallas.join(', ') + ' · ' + JSON.stringify(r).slice(0, 500));\nreturn [{ json: { checks, modelo: r.modelo, costo_usd: r.consumo.costo_usd, tokens: { in: r.consumo.tokens_input, out: r.consumo.tokens_output } } }];"
+      }
+    },
+    {
+      "id": "f",
+      "name": "Finalizar ejecución",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        1320,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT ecai.ejecucion_finalizar($1::uuid, 'ok', $2::jsonb) AS fin",
+        "options": {
+          "queryReplacement": "={{ [ $('Parámetros').first().json.ejecucion_id, JSON.stringify($json) ] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "Aipnf5qF5Gfy5PxP",
+          "name": "Postgres account 3"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Ejecutar prueba": {
+      "main": [
+        [
+          {
+            "node": "Pruebas SQL (rollback)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pruebas SQL (rollback)": {
+      "main": [
+        [
+          {
+            "node": "Iniciar ejecución",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Iniciar ejecución": {
+      "main": [
+        [
+          {
+            "node": "Parámetros",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parámetros": {
+      "main": [
+        [
+          {
+            "node": "WF00 · OpenAI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WF00 · OpenAI": {
+      "main": [
+        [
+          {
+            "node": "Verificar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verificar": {
+      "main": [
+        [
+          {
+            "node": "Finalizar ejecución",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Argentina/Buenos_Aires",
+    "availableInMCP": false,
+    "errorWorkflow": "CMl1kUuUPqN0BQXU",
+    "callerPolicy": "workflowsFromSameOwner"
+  }
+}
