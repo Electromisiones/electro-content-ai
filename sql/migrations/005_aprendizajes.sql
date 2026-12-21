@@ -34,6 +34,16 @@ CREATE TABLE IF NOT EXISTS ecai.mc_clasificacion (
   PRIMARY KEY (campana_id, prompt_version)
 );
 
+-- 2b. Contenido de las campañas leído de Mailchimp (solo lectura, una vez por campaña). Los enlaces se guardan como texto: nunca se visitan.
+CREATE TABLE IF NOT EXISTS ecai.mc_contenidos (
+  campana_id   text PRIMARY KEY REFERENCES ecai.mc_campanas(id),
+  texto        text,
+  caracteres   integer GENERATED ALWAYS AS (length(texto)) STORED,
+  enlaces      integer,
+  dominios     text[] NOT NULL DEFAULT '{}',
+  capturado_en timestamptz NOT NULL DEFAULT now()
+);
+
 -- 3. Rendimiento por campaña enviada: última foto de métricas, tasas sobre entregados y era de la audiencia
 CREATE OR REPLACE VIEW ecai.v_campanas_rendimiento AS
 WITH ult AS (
@@ -106,8 +116,11 @@ BEGIN
   RETURN nid;
 END $$;
 
-GRANT SELECT ON ecai.mc_clasificacion, ecai.v_campanas_rendimiento TO ecai_ro;
-GRANT SELECT, INSERT, UPDATE ON ecai.mc_clasificacion TO ecai_rw;
+GRANT SELECT ON ecai.mc_clasificacion, ecai.mc_contenidos, ecai.v_campanas_rendimiento TO ecai_ro, ecai_rw;
+GRANT SELECT, INSERT, UPDATE ON ecai.mc_clasificacion, ecai.mc_contenidos TO ecai_rw;
+GRANT EXECUTE ON FUNCTION ecai.mc_campanas_sin_clasificar(integer, integer), ecai.mc_guardar_clasificacion(uuid, text, integer, text, jsonb),
+  ecai.memoria_proponer(uuid, jsonb) TO ecai_rw;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA ecai TO ecai_rw;
 
 -- 5. Prompt de clasificación v1 (solo si no existe)
 SELECT ecai.prompt_publicar('clasificacion.campana', 'clasificador',
