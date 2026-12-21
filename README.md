@@ -7,8 +7,9 @@ Sistema de inteligencia de marketing de Electro Misiones: investiga, propone, ej
 | Etapa | Estado |
 |---|---|
 | 0 · Auditoría técnica | Completa (ver `docs/inventario-n8n.md`) |
-| 1 · Infraestructura (WF00, WF01, WF02 inicial) | En validación (ver `docs/pruebas/etapa-1.md`) |
-| 2–9 | Pendientes de aprobación |
+| 1 · Infraestructura (WF00, WF01, WF02 inicial) | Completa (ver `docs/pruebas/etapa-1.md` y `docs/informe-calidad-mailchimp.md`) |
+| 2 · Aprendizajes históricos | Aprobada con condiciones (ver `docs/etapa-2/`) |
+| 3–9 | Pendientes de aprobación |
 
 ## Estructura
 
@@ -40,4 +41,5 @@ Todos quedan desactivados. En n8n 2.x una ejecución por API/MCP requiere public
 - Ningún secreto en el repositorio. Las credenciales viven solo en n8n.
 - `ecai.config.modo_prueba = true` hasta que se apruebe lo contrario.
 - Ningún agente envía campañas, modifica contactos ni ejecuta SQL arbitrario.
+- Durante la Etapa 2 no se consulta PrestaShop. Las ejecuciones intensivas van de 22:00 a 06:00 (Buenos Aires).
 - Cambios en workflows existentes (afinidad, Mobbex, etc.) solo con autorización explícita.
