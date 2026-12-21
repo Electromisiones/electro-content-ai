@@ -111,6 +111,15 @@ BEGIN
   ASSERT (SELECT count(*) FROM ecai.memoria WHERE clave = 'test.clic' AND estado = 'propuesta') = 1, 'una sola propuesta vigente por clave';
   ASSERT (SELECT contenido FROM ecai.memoria WHERE clave = 'test.clic' AND estado = 'propuesta') = 'v2', 'la nueva reemplaza a la anterior';
   RAISE NOTICE 'PASS 14 clasificación y memoria de aprendizajes';
+  -- 15. Alertas de vencimiento y de costo
+  UPDATE ecai.config SET valor = '[{"nombre":"KEY_TEST","proveedor":"x","vence":"2000-01-01","avisos_dias":[15,7]}]' WHERE clave = 'credenciales';
+  ASSERT EXISTS (SELECT 1 FROM jsonb_array_elements(ecai.alertas_revisar()) a WHERE a->>'clave' LIKE 'vence:KEY_TEST:%:7'), 'aviso de vencimiento';
+  PERFORM ecai.alertas_revisar();
+  ASSERT (SELECT count(*) FROM ecai.alertas WHERE clave LIKE 'vence:KEY_TEST:%') = 1, 'el aviso no se repite';
+  PERFORM ecai.alerta_marcar_enviada((SELECT clave FROM ecai.alertas WHERE clave LIKE 'vence:KEY_TEST:%'));
+  ASSERT NOT EXISTS (SELECT 1 FROM jsonb_array_elements(ecai.alertas_revisar()) a WHERE a->>'clave' LIKE 'vence:KEY_TEST:%'), 'enviado no vuelve a salir';
+  ASSERT EXISTS (SELECT 1 FROM ecai.alertas WHERE tipo = 'costo' AND clave LIKE '%:bloqueo'), 'alerta de bloqueo (límite mensual de 0.5 de la prueba 6)';
+  RAISE NOTICE 'PASS 15 alertas de vencimiento y costo';
 END $$;
 
 ROLLBACK;
