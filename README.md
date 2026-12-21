@@ -11,6 +11,8 @@ Sistema de inteligencia de marketing de Electro Misiones: investiga, propone, ej
 | 2 · Aprendizajes históricos | Aprobada con condiciones (ver `docs/etapa-2/`) |
 | 3–9 | Pendientes de aprobación |
 
+Funcionalidades documentadas para etapas futuras (sin implementar): `docs/roadmap.md`.
+
 ## Estructura
 
 ```
