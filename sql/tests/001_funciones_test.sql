@@ -135,6 +135,31 @@ BEGIN
   ASSERT (r->>'costo_usd')::numeric = 0.75, format('precio del modelo real, obtenido %s', r->>'costo_usd');
   ASSERT EXISTS (SELECT 1 FROM ecai.v_consumo_detalle WHERE workflow = 'TEST' AND modelo = 'gpt-5.4-mini'), 'consumo detallado';
   RAISE NOTICE 'PASS 16 modelos bloqueados y costo por modelo';
+  -- 17. Taxonomía, público declarado, contenido y clasificación v2 con consistencia
+  INSERT INTO ecai.mc_estructura (audiencia_id, tipo, id, nombre, datos) VALUES ('L1', 'segmento', '777', 'Nuevos: Menos interesados', '{}')
+    ON CONFLICT DO NOTHING;
+  r := ecai.mc_guardar_destinatarios('C1', '{"segment_opts":{"saved_segment_id":777,"match":"all"}}');
+  ASSERT r->>'descripcion' = 'Segmento: Nuevos: Menos interesados' AND r->>'publico_declarado' = 'nuevos_suscriptos', format('segmento resuelto: %s', r);
+  r := ecai.mc_guardar_destinatarios('C1', '{"segment_opts":{"match":"any","conditions":[{"condition_type":"StaticSegment","field":"static_segment","op":"static_is","value":999}]}}');
+  ASSERT r->>'tipo' = 'condiciones' AND (r->>'resuelto')::boolean = false, 'etiqueta inexistente queda sin resolver';
+  ASSERT ecai.mc_guardar_destinatarios('C1', '{"list_id":"L1"}')->>'publico_declarado' = 'toda_la_audiencia', 'sin segmento';
+  r := ecai.mc_guardar_contenido('C1', 'Hola *|FNAME|* mirá https://tienda.ejemplo/aire?x=1 y https://tienda.ejemplo/b' || chr(10) || 'Fin');
+  ASSERT (r->>'enlaces')::int = 2 AND (SELECT texto FROM ecai.mc_contenidos WHERE campana_id = 'C1') NOT LIKE '%http%', 'contenido sin direcciones';
+  ASSERT (SELECT dominios FROM ecai.mc_contenidos WHERE campana_id = 'C1') = ARRAY['tienda.ejemplo'], 'dominios';
+  ASSERT (ecai.mc_senales_asunto('¡Hasta 20% OFF y 6 cuotas! Últimas horas') ->> 'descuento_pct')::int = 20, 'señal de descuento';
+  ASSERT (ecai.mc_senales_asunto('Hasta 20% OFF')->>'emoji')::boolean = false, 'sin emoji';
+  r := ecai.mc_guardar_clasificacion_v2(e, 'C1', 998, 1, 'gpt-6-luna', '{"categoria_principal":"climatizacion","categorias_secundarias":["climatizacion","audio_video","inventada"],"ocasion":"navidad","tipo_contenido":"promocion_descuento","objetivo_comercial":"venta_directa","formato":"zzz","publico_inferido":"consumidor_final","confianza":{"global":0.9,"categoria":0.95}}', '{"tokens_input":100,"tokens_output":50,"costo_usd":0.00004,"usa_contenido":true}');
+  ASSERT jsonb_array_length(r->'validacion') = 2, format('dos códigos inválidos: %s', r);
+  ASSERT (SELECT categorias_secundarias = ARRAY['audio_video'] AND formato = 'desconocido' AND publico_declarado = 'toda_la_audiencia' AND confianza = 0.9
+          FROM ecai.mc_clasificacion WHERE campana_id = 'C1' AND prompt_version = 998 AND corrida = 1), 'clasificación v2 normalizada';
+  r := ecai.mc_guardar_clasificacion_v2(e, 'C1', 998, 2, 'gpt-6-luna', '{"categoria_principal":"climatizacion","categorias_secundarias":["audio_video"],"ocasion":"ninguna","tipo_contenido":"promocion_descuento","objetivo_comercial":"venta_directa","formato":"desconocido","publico_inferido":"consumidor_final","confianza":{"global":0.7}}');
+  ASSERT (SELECT igual_categoria AND igual_secundarias AND NOT igual_ocasion FROM ecai.v_clasificacion_consistencia WHERE campana_id = 'C1' AND prompt_version = 998), 'consistencia entre corridas';
+  INSERT INTO ecai.mc_muestras (muestra, campana_id, estrato, repetir) VALUES ('TEST', 'C1', '{}', true);
+  ASSERT jsonb_array_length(ecai.mc_muestra_para_clasificar('TEST', 997, 2)) = 1 AND jsonb_array_length(ecai.mc_muestra_para_clasificar('TEST', 998, 2)) = 0, 'lote por corrida';
+  ASSERT ecai.mc_muestra_para_clasificar('TEST', 997, 1)->0->>'contenido' LIKE '%[enlace]%', 'el lote lleva el contenido';
+  ASSERT jsonb_array_length(ecai.mc_muestra_pendientes_mailchimp('TEST')) = 0, 'sin pendientes de Mailchimp';
+  ASSERT (ecai.prompt_obtener('clasificacion.campana')->>'version')::int >= 2 AND ecai.prompt_obtener('clasificacion.campana')->>'sistema' LIKE '%energia_solar%', 'prompt v2 con taxonomía';
+  RAISE NOTICE 'PASS 17 taxonomía y clasificación v2';
 END $$;
 
 ROLLBACK;
