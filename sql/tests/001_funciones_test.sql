@@ -160,6 +160,13 @@ BEGIN
   ASSERT jsonb_array_length(ecai.mc_muestra_pendientes_mailchimp('TEST')) = 0, 'sin pendientes de Mailchimp';
   ASSERT (ecai.prompt_obtener('clasificacion.campana')->>'version')::int >= 2 AND ecai.prompt_obtener('clasificacion.campana')->>'sistema' LIKE '%energia_solar%', 'prompt v2 con taxonomía';
   RAISE NOTICE 'PASS 17 taxonomía y clasificación v2';
+  -- 18. Evidencia textual verificada
+  r := ecai.mc_guardar_clasificacion_v3(e, 'C1', 996, 1, 'gpt-6-luna', '{"categoria_principal":"climatizacion","publico_inferido":"consumidor_final","evidencia":{"categoria":"mirá  [ENLACE]","ocasion":"texto que no está","formato":null}}');
+  ASSERT (r->'evidencia_verificada'->>'categoria')::boolean AND NOT (r->'evidencia_verificada'->>'ocasion')::boolean
+         AND r->'evidencia_verificada'->'formato' = 'null'::jsonb, format('verificación de citas: %s', r);
+  ASSERT (SELECT evidencia->>'ocasion' FROM ecai.mc_clasificacion WHERE campana_id = 'C1' AND prompt_version = 996) = 'texto que no está', 'evidencia guardada';
+  ASSERT ecai.prompt_obtener('clasificacion.campana')->>'sistema' LIKE '%evidencia: objeto con una cita%', 'prompt v3 activo';
+  RAISE NOTICE 'PASS 18 evidencia textual verificada';
 END $$;
 
 ROLLBACK;
