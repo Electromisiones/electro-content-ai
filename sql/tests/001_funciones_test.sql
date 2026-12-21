@@ -98,6 +98,19 @@ BEGIN
   ASSERT (SELECT aperturas_unicas FROM ecai.mc_metricas WHERE campana_id = 'C1') = 6, 'la segunda corrida debe actualizar';
   ASSERT (SELECT sincronizacion->>'productos' FROM ecai.mc_tiendas WHERE id = 'S1') = '5', 'sincronización de tienda';
   RAISE NOTICE 'PASS 13 métricas idempotentes por día';
+  -- 14. Clasificación y memoria de aprendizajes (Etapa 2)
+  ASSERT jsonb_array_length(ecai.mc_campanas_sin_clasificar(999, 10)) >= 1, 'debe listar campañas sin clasificar';
+  r := ecai.mc_guardar_clasificacion(e, 'C1', 999, 'gpt-6-luna', '{"ocasion":"navidad","tematica":"regalos hogar","categorias_producto":["electrodomesticos_hogar"],"publico":"general","tipo_contenido":"promocion_descuento","objetivo_comercial":"venta_directa","formato":"catalogo_multiproducto","senales_asunto":{"emoji":true},"confianza":0.8}');
+  r := ecai.mc_guardar_clasificacion(e, 'C1', 999, 'gpt-6-luna', '{"ocasion":"navidad","tematica":"regalos","categorias_producto":[],"confianza":1.7}');
+  SELECT count(*) INTO n FROM ecai.mc_clasificacion WHERE campana_id = 'C1' AND prompt_version = 999;
+  ASSERT n = 1 AND (SELECT confianza FROM ecai.mc_clasificacion WHERE campana_id = 'C1' AND prompt_version = 999) = 1, 'clasificación idempotente y confianza acotada';
+  ASSERT jsonb_array_length(ecai.mc_campanas_sin_clasificar(999, 100000)) = (SELECT count(*) FROM ecai.v_campanas_rendimiento WHERE id <> 'C1'), 'C1 ya no figura pendiente';
+  ASSERT (SELECT tematica FROM ecai.v_campanas_rendimiento WHERE id = 'C1') = 'regalos', 'la vista toma la última clasificación';
+  PERFORM ecai.memoria_proponer(e, '{"tipo":"rendimiento","clave":"test.clic","contenido":"v1","naturaleza":"hecho","nivel_confianza":"alta","confianza":0.9}');
+  PERFORM ecai.memoria_proponer(e, '{"tipo":"rendimiento","clave":"test.clic","contenido":"v2","naturaleza":"hipotesis","nivel_confianza":"baja","confianza":0.3}');
+  ASSERT (SELECT count(*) FROM ecai.memoria WHERE clave = 'test.clic' AND estado = 'propuesta') = 1, 'una sola propuesta vigente por clave';
+  ASSERT (SELECT contenido FROM ecai.memoria WHERE clave = 'test.clic' AND estado = 'propuesta') = 'v2', 'la nueva reemplaza a la anterior';
+  RAISE NOTICE 'PASS 14 clasificación y memoria de aprendizajes';
 END $$;
 
 ROLLBACK;
