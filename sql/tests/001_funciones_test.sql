@@ -169,7 +169,7 @@ BEGIN
   RAISE NOTICE 'PASS 18 evidencia textual verificada';
   -- 19. Taxonomía v2, equivalencias, declarado, mecanismos, marcas, geografía, clasificación v4 y revisión
   ASSERT (SELECT count(*) FROM ecai.taxonomia_v2 WHERE dimension = 'categoria' AND nivel = 2) = 54, 'subcategorías v2';
-  ASSERT (SELECT count(*) FROM ecai.taxonomia_v2 WHERE codigo IN ('desconocido','no_aplica')) = 26, 'especiales en 13 dimensiones';
+  ASSERT (SELECT count(*) FROM ecai.taxonomia_v2 WHERE codigo IN ('desconocido','no_aplica') AND desde_version = '2.0') = 26, 'especiales en 13 dimensiones';
   ASSERT (SELECT count(DISTINCT (dimension_v1, codigo_v1)) FROM ecai.taxonomia_equivalencias) = 63, 'los 63 códigos v1 tienen equivalencia';
   ASSERT NOT EXISTS (SELECT 1 FROM ecai.taxonomia_equivalencias e WHERE NOT ecai.tax2_valida(e.dimension_v2, e.codigo_v2)), 'equivalencias válidas';
   ASSERT ecai.tax2_normalizar('categoria', 'Electricidad') = 'electricidad.general' AND ecai.tax2_normalizar('categoria', 'zzz') IS NULL
@@ -202,6 +202,31 @@ BEGIN
   ASSERT ecai.prompt_obtener('clasificacion.campana')->>'sistema' LIKE '%electricidad.domotica%' AND ecai.prompt_obtener('clasificacion.campana')->>'sistema' LIKE '%profesional_sin_distinguir%', 'prompt v4 activo';
   ASSERT (ecai.taxonomia_validar_catalogo()->>'disponible') IS NOT NULL, 'validación de catálogo';
   RAISE NOTICE 'PASS 19 taxonomía v2 y clasificación v4';
+
+  -- 20. Taxonomía 2.1 y clasificación v5
+  ASSERT (SELECT version FROM ecai.taxonomia_versiones WHERE vigente) = '2.1' AND (SELECT valor #>> '{}' FROM ecai.config WHERE clave = 'taxonomia.version_vigente') = '2.1', 'versión vigente 2.1';
+  ASSERT ecai.tax2_valida('ocasion', 'reyes') AND ecai.tax2_valida('ocasion', 'evento_deportivo') AND ecai.tax2_valida('vigencia', 'hasta_agotar_stock')
+     AND NOT ecai.tax2_valida('mecanismo', 'oferta_tiempo_limitado') AND ecai.tax2_valida('vigencia', 'no_aplica'), 'códigos 2.1';
+  ASSERT (SELECT count(*) FROM ecai.taxonomia_v2 WHERE grupo = 'temporada_fiestas') = 3, 'temporada de fiestas';
+  ASSERT ecai.mc_vigencia_reglas('Sólo por hoy, hasta agotar stock, del 22 al 28 de junio') = ARRAY['fecha_limite','solo_hoy','hasta_agotar_stock'], 'vigencia por reglas';
+  ASSERT ecai.mc_mecanismos_reglas_v5('Descuentos especiales y préstamo personal en 12 cuotas sin interés. Últimos días') = ARRAY['descuento_sin_detalle','cuotas_sin_interes','prestamo_personal'], 'mecanismos v5';
+  ASSERT ecai.mc_mecanismos_reglas_v5('20% de descuento en luminarias') = ARRAY['descuento_porcentaje'], 'sin detalle cede ante porcentaje';
+  ASSERT ecai.marca_normalizar('Naranja') = 'naranja_x' AND ecai.marca_normalizar('VI UMI') = 'viumi'
+     AND (SELECT tipo FROM ecai.marcas WHERE codigo = 'electro_misiones') = 'institucional', 'marcas por tipo';
+  UPDATE ecai.mc_segmentos_campana SET tipo = 'condiciones', descripcion = 'Segmento: todos menos ( Misiones,Rebotes, empresas y Tecnologia S.A)' WHERE campana_id = 'C1';
+  ASSERT ecai.mc_declarado_v3('C1')->'provincias_excluidas' = '["misiones"]' AND ecai.mc_declarado_v3('C1')->'provincias' = '[]', format('exclusiones: %s', ecai.mc_declarado_v3('C1'));
+  r := ecai.mc_guardar_clasificacion_v5(e, 'C1', 996, 1, 'gpt-6-luna', '{"categoria_principal":"herramientas.electricas","seccion_inferida":"beneficios_electro","objetivo_principal":"conversion","tipo_contenido":"promocional","formato":"catalogo_ofertas","nivel_tecnico":"basico","perfil_inferido":["profesional_sin_distinguir","consumidor_proyecto"],"mecanismos":["plan_canje","oferta_tiempo_limitado"],"vigencia":["fecha_limite"],"marcas":["Bosch","Naranja X","Electro Misiones"],"medios_pago":[],"entidades_financieras":["Banco Macro"],"canales":["sucursal_fisica"],"ocasion":"reyes","confianza":{"global":0.9}}', '{"costo_usd":0.0001}');
+  ASSERT (SELECT marcas = ARRAY['bosch'] AND medios_pago = ARRAY['naranja_x'] AND marcas_institucionales = ARRAY['electro_misiones']
+            AND entidades_financieras = ARRAY['banco_macro'] AND canales = ARRAY['desconocido'] AND vigencia = ARRAY['fecha_limite']
+            AND mecanismos = ARRAY['plan_canje'] AND ocasion = 'reyes' AND provincias_excluidas = ARRAY['misiones'] AND taxonomia_version = '2.1'
+            AND jsonb_array_length(reglas_aplicadas) = 2 AND jsonb_array_length(validacion) = 1
+          FROM ecai.mc_clasificacion_v2 WHERE campana_id = 'C1' AND prompt_version = 996), format('clasificación v5: %s', r);
+  PERFORM ecai.mc_guardar_clasificacion_v5(e, 'C1', 996, 2, 'gpt-6-luna', '{"categoria_principal":"herramientas.electricas","vigencia":["fecha_limite"],"medios_pago":["Naranja"]}');
+  ASSERT (SELECT igual_categoria AND igual_vigencia AND igual_medios_pago FROM ecai.v_clasificacion_v2_consistencia_v5 WHERE campana_id = 'C1' AND prompt_version = 996), 'consistencia v5';
+  ASSERT (SELECT pct_desconocido FROM ecai.v_clasificacion_v2_especiales WHERE prompt_version = 996 AND campo = 'canales') = 100.0, 'porcentaje de desconocidos';
+  ASSERT ecai.prompt_obtener('clasificacion.campana')->>'sistema' LIKE '%hasta_agotar_stock%' AND ecai.prompt_obtener('clasificacion.campana')->>'sistema' NOT LIKE '%oferta_tiempo_limitado%', 'prompt v5 activo';
+  ASSERT NOT EXISTS (SELECT 1 FROM ecai.memoria WHERE fuente_conocimiento <> 'campanas_propias'), 'fuente de los aprendizajes';
+  RAISE NOTICE 'PASS 20 taxonomía 2.1 y clasificación v5';
 END $$;
 
 ROLLBACK;

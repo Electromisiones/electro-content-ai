@@ -46,3 +46,12 @@ Una temática que nunca comunicamos no tiene datos de rendimiento. Eso **no** pr
 - Aprobación y clasificación de las 335 campañas con la taxonomía v2.
 - Precisión real de la clasificación medida con `ecai.v_precision_v2`, y un conjunto de referencia validado por Gustavo.
 - Aprobación de la etapa de planificación estratégica.
+
+## Fuentes externas para contenido educativo (aprobado el 2026-12-23)
+
+**Estado:** aprobado por Gustavo; se implementa en la etapa de planificación estratégica.
+
+El historial de Mailchimp es casi todo promocional, así que no alcanza para desarrollar ni evaluar las secciones educativas. Gustavo aprobó incorporar fuentes externas (normativa, fabricantes, material técnico de referencia) con una regla:
+
+- El conocimiento externo se guarda con `fuente_conocimiento = 'fuente_externa'` en `ecai.memoria` y nunca se mezcla con lo aprendido de nuestras campañas (`campanas_propias`). La columna y la regla quedaron en la migración 012 (`contenido_educativo.fuentes_externas` en `ecai.config`).
+- Cada contenido educativo cita su fuente y se revisa antes de publicarse. No se inventan datos técnicos ni pruebas de producto.
