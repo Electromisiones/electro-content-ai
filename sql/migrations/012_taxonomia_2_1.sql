@@ -28,17 +28,18 @@ INSERT INTO ecai.taxonomia_versiones (version, aprobada_en, aprobada_por, migrac
    "marcas por tipo: producto, entidad financiera, medio de pago, institucional","exclusiones geográficas declaradas",
    "canal: el pie fijo de la plantilla no cuenta como evidencia","categorías: ambas cuando hay electricidad e iluminación o aire y ventilación"]')
 ON CONFLICT (version) DO NOTHING;
-UPDATE ecai.taxonomia_versiones SET vigente = (version = '2.1');
+-- Repetible: si ya existe una versión posterior (013 en adelante), no se vuelve a la 2.1.
+UPDATE ecai.taxonomia_versiones SET vigente = (version = '2.1') WHERE NOT EXISTS (SELECT 1 FROM ecai.taxonomia_versiones WHERE version > '2.1');
 INSERT INTO ecai.config (clave, valor, descripcion) VALUES
  ('taxonomia.version_vigente', '"2.1"', 'Versión vigente de la taxonomía (ecai.taxonomia_versiones).')
-ON CONFLICT (clave) DO UPDATE SET valor = EXCLUDED.valor;
+ON CONFLICT (clave) DO UPDATE SET valor = EXCLUDED.valor WHERE NOT EXISTS (SELECT 1 FROM ecai.taxonomia_versiones WHERE version > '2.1');
 
 ALTER TABLE ecai.taxonomia_v2 ADD COLUMN IF NOT EXISTS desde_version text NOT NULL DEFAULT '2.0';
 ALTER TABLE ecai.taxonomia_v2 ADD COLUMN IF NOT EXISTS hasta_version text;
 ALTER TABLE ecai.taxonomia_v2 ADD COLUMN IF NOT EXISTS grupo text;
 ALTER TABLE ecai.taxonomia_v2 DROP CONSTRAINT IF EXISTS taxonomia_v2_dimension_check;
 ALTER TABLE ecai.taxonomia_v2 ADD CONSTRAINT taxonomia_v2_dimension_check CHECK (dimension IN ('categoria','seccion','objetivo','tipo_contenido',
-  'formato','nivel_tecnico','perfil','ciclo_vida','comportamiento','mecanismo','alcance','canal','ocasion','vigencia'));
+  'formato','nivel_tecnico','perfil','ciclo_vida','comportamiento','mecanismo','alcance','canal','ocasion','vigencia','linea_producto'));
 
 -- 2. Códigos nuevos y cambios de la 2.1.
 INSERT INTO ecai.taxonomia_v2 (dimension, codigo, nivel, etiqueta, descripcion, aplica_a, orden, desde_version) VALUES

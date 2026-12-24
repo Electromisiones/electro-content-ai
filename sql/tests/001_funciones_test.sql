@@ -204,7 +204,7 @@ BEGIN
   RAISE NOTICE 'PASS 19 taxonomía v2 y clasificación v4';
 
   -- 20. Taxonomía 2.1 y clasificación v5
-  ASSERT (SELECT version FROM ecai.taxonomia_versiones WHERE vigente) = '2.1' AND (SELECT valor #>> '{}' FROM ecai.config WHERE clave = 'taxonomia.version_vigente') = '2.1', 'versión vigente 2.1';
+  ASSERT EXISTS (SELECT 1 FROM ecai.taxonomia_versiones WHERE version = '2.1' AND migracion = '012'), 'versión 2.1 registrada';
   ASSERT ecai.tax2_valida('ocasion', 'reyes') AND ecai.tax2_valida('ocasion', 'evento_deportivo') AND ecai.tax2_valida('vigencia', 'hasta_agotar_stock')
      AND NOT ecai.tax2_valida('mecanismo', 'oferta_tiempo_limitado') AND ecai.tax2_valida('vigencia', 'no_aplica'), 'códigos 2.1';
   ASSERT (SELECT count(*) FROM ecai.taxonomia_v2 WHERE grupo = 'temporada_fiestas') = 3, 'temporada de fiestas';
@@ -218,15 +218,51 @@ BEGIN
   r := ecai.mc_guardar_clasificacion_v5(e, 'C1', 996, 1, 'gpt-6-luna', '{"categoria_principal":"herramientas.electricas","seccion_inferida":"beneficios_electro","objetivo_principal":"conversion","tipo_contenido":"promocional","formato":"catalogo_ofertas","nivel_tecnico":"basico","perfil_inferido":["profesional_sin_distinguir","consumidor_proyecto"],"mecanismos":["plan_canje","oferta_tiempo_limitado"],"vigencia":["fecha_limite"],"marcas":["Bosch","Naranja X","Electro Misiones"],"medios_pago":[],"entidades_financieras":["Banco Macro"],"canales":["sucursal_fisica"],"ocasion":"reyes","confianza":{"global":0.9}}', '{"costo_usd":0.0001}');
   ASSERT (SELECT marcas = ARRAY['bosch'] AND medios_pago = ARRAY['naranja_x'] AND marcas_institucionales = ARRAY['electro_misiones']
             AND entidades_financieras = ARRAY['banco_macro'] AND canales = ARRAY['desconocido'] AND vigencia = ARRAY['fecha_limite']
-            AND mecanismos = ARRAY['plan_canje'] AND ocasion = 'reyes' AND provincias_excluidas = ARRAY['misiones'] AND taxonomia_version = '2.1'
+            AND mecanismos = ARRAY['plan_canje'] AND ocasion = 'reyes' AND provincias_excluidas = ARRAY['misiones'] AND taxonomia_version = (SELECT valor #>> '{}' FROM ecai.config WHERE clave = 'taxonomia.version_vigente')
             AND jsonb_array_length(reglas_aplicadas) = 2 AND jsonb_array_length(validacion) = 1
           FROM ecai.mc_clasificacion_v2 WHERE campana_id = 'C1' AND prompt_version = 996), format('clasificación v5: %s', r);
   PERFORM ecai.mc_guardar_clasificacion_v5(e, 'C1', 996, 2, 'gpt-6-luna', '{"categoria_principal":"herramientas.electricas","vigencia":["fecha_limite"],"medios_pago":["Naranja"]}');
   ASSERT (SELECT igual_categoria AND igual_vigencia AND igual_medios_pago FROM ecai.v_clasificacion_v2_consistencia_v5 WHERE campana_id = 'C1' AND prompt_version = 996), 'consistencia v5';
   ASSERT (SELECT pct_desconocido FROM ecai.v_clasificacion_v2_especiales WHERE prompt_version = 996 AND campo = 'canales') = 100.0, 'porcentaje de desconocidos';
-  ASSERT ecai.prompt_obtener('clasificacion.campana')->>'sistema' LIKE '%hasta_agotar_stock%' AND ecai.prompt_obtener('clasificacion.campana')->>'sistema' NOT LIKE '%oferta_tiempo_limitado%', 'prompt v5 activo';
+  ASSERT (SELECT sistema LIKE '%hasta_agotar_stock%' AND sistema NOT LIKE '%oferta_tiempo_limitado%' FROM ecai.prompts WHERE clave = 'clasificacion.campana' AND notas LIKE 'v5 taxonomía 2.1%'), 'prompt v5';
   ASSERT NOT EXISTS (SELECT 1 FROM ecai.memoria WHERE fuente_conocimiento <> 'campanas_propias'), 'fuente de los aprendizajes';
   RAISE NOTICE 'PASS 20 taxonomía 2.1 y clasificación v5';
+  -- 21. Taxonomía 2.2, clasificación v6 y cola
+  ASSERT (SELECT version FROM ecai.taxonomia_versiones WHERE vigente) = '2.2' AND (SELECT valor #>> '{}' FROM ecai.config WHERE clave = 'taxonomia.version_vigente') = '2.2', 'versión vigente 2.2';
+  ASSERT ecai.tax2_valida('linea_producto', 'profesional') AND ecai.tax2_valida('linea_producto', 'no_aplica'), 'línea de producto';
+  ASSERT ecai.marca_generica_pago('Todas las tarjetas') AND ecai.marca_generica_pago('tarjetas de crédito') AND NOT ecai.marca_generica_pago('Naranja X'), 'tarjetas genéricas';
+  ASSERT 'combo_pack' = ANY (ecai.mc_mecanismos_reglas_v6('Heladera + cocina + ventilador en cuotas sin interés'))
+     AND 'combo_pack' = ANY (ecai.mc_mecanismos_reglas_v6('Llevá 2x1 en lámparas'))
+     AND NOT 'combo_pack' = ANY (ecai.mc_mecanismos_reglas_v6('Cable 2x1.5 mm unipolar')), 'combos por regla';
+  ASSERT ecai.mc_canal_online_explicito('Usá los cupones según el monto de tu carrito') AND NOT ecai.mc_canal_online_explicito('Visita nuestra tienda ([enlace])'), 'carrito online';
+  UPDATE ecai.mc_campanas SET asunto = 'Heladera + cocina en 12 cuotas', titulo = 'Campaña 16/08', datos = jsonb_set(COALESCE(datos, '{}'), '{settings}', '{"preview_text":"Usá los cupones según tu carrito"}') WHERE id = 'C1';
+  r := ecai.mc_guardar_clasificacion_v6(e, 'C1', 993, 1, 'gpt-6-luna', '{"categoria_principal":"climatizacion.ventilacion","categorias_secundarias":["climatizacion.aire_acondicionado"],"formato":"desconocido","perfil_inferido":["desconocido"],"linea_producto":"hogar","mecanismos":["cuotas_sin_interes"],"medios_pago":["Todas las tarjetas","Naranja X"],"canales":["desconocido"],"ocasion":"desconocido","confianza":{"global":0.8}}', '{"costo_usd":0.0001}');
+  ASSERT (SELECT linea_producto = 'hogar' AND medios_pago = ARRAY['naranja_x'] AND mecanismos @> ARRAY['combo_pack','cuotas_sin_interes']
+            AND canales = ARRAY['tienda_online'] AND ocasion = 'desconocido' AND NOT 'fecha_limite' = ANY (vigencia_reglas) AND formato_origen = 'modelo'
+            AND reglas_aplicadas @> '[{"regla":"condicion_pago_generica"},{"regla":"combo_explicito"},{"regla":"carrito_online_explicito"}]'
+          FROM ecai.mc_clasificacion_v2 WHERE campana_id = 'C1' AND prompt_version = 993), format('clasificación v6: %s', r);
+  ASSERT NOT EXISTS (SELECT 1 FROM ecai.marcas WHERE codigo = 'todas_las_tarjetas' AND estado <> 'rechazada'), 'tarjetas genéricas no se proponen como marca';
+  INSERT INTO ecai.mc_campanas (id, asunto, enviada_en) VALUES ('C9', 'Heladera + cocina en 12 cuotas', now()) ON CONFLICT (id) DO UPDATE SET asunto = EXCLUDED.asunto, enviada_en = EXCLUDED.enviada_en;
+  UPDATE ecai.mc_campanas SET enviada_en = now() - interval '3 days' WHERE id = 'C1';
+  PERFORM ecai.mc_guardar_clasificacion_v6(e, 'C9', 993, 1, 'gpt-6-luna', '{"formato":"catalogo_ofertas"}');
+  ASSERT ecai.mc_formato_heredar(993) = 1, 'una campaña hereda formato';
+  ASSERT (SELECT formato = 'catalogo_ofertas' AND formato_origen = 'inferido' AND formato_referencia = 'C9'
+          FROM ecai.mc_clasificacion_v2 WHERE campana_id = 'C1' AND prompt_version = 993), 'formato heredado e identificado como inferido';
+  ASSERT ecai.mc_formato_heredar(993) = 0, 'herencia idempotente';
+  INSERT INTO ecai.mc_muestras (muestra, campana_id, estrato, repetir) VALUES ('TEST6', 'C1', '{}', true), ('TEST6', 'C9', '{}', false);
+  r := ecai.mc_cola_tomar('TEST6', 992, 2);
+  ASSERT jsonb_array_length(r) = 2 AND r->0->>'corrida' = '1', format('cola toma corrida 1 primero: %s', r);
+  ASSERT jsonb_array_length(ecai.mc_cola_tomar('TEST6', 992, 5)) = 1, 'reservadas no se vuelven a tomar';
+  ASSERT ecai.mc_cola_resultado('C1', 992, 1, false, 'error de prueba') = 'pendiente', 'error en la cola';
+  ASSERT ecai.mc_cola_resultado('C9', 992, 1, true) = 'hecha', 'resultado en la cola';
+  UPDATE ecai.mc_cola_clasificacion SET reservada_en = now() - interval '1 hour', intentos = 3 WHERE campana_id = 'C1' AND prompt_version = 992 AND corrida = 1;
+  ASSERT jsonb_array_length(ecai.mc_cola_tomar('TEST6', 992, 5)) = 0, 'nada más para tomar';
+  ASSERT (SELECT estado FROM ecai.mc_cola_clasificacion WHERE campana_id = 'C1' AND prompt_version = 992 AND corrida = 1) = 'fallida', 'tres intentos y queda fallida';
+  ASSERT ecai.mc_cola_tomar('TEST6', 993, 5)->0->>'corrida' = '2' AND jsonb_array_length(ecai.mc_cola_tomar('TEST6', 993, 5)) = 0, 'lo ya clasificado no se repite';
+  ASSERT (SELECT sum(campanas) FROM ecai.v_cola_clasificacion WHERE muestra = 'TEST6') = 6, 'vista de la cola';
+  ASSERT NOT EXISTS (SELECT 1 FROM ecai.mc_muestras a JOIN ecai.mc_muestras b USING (campana_id) WHERE a.muestra = 'independiente_20' AND b.muestra NOT IN ('independiente_20','historico_335')), 'las 20 reservadas no estuvieron en otras muestras';
+  ASSERT ecai.prompt_obtener('clasificacion.campana')->>'sistema' LIKE '%PROTAGONISMO%' AND ecai.prompt_obtener('clasificacion.campana')->>'sistema' LIKE '%linea_producto: profesional%', 'prompt v6 activo';
+  RAISE NOTICE 'PASS 21 taxonomía 2.2, clasificación v6 y cola';
 END $$;
 
 ROLLBACK;
