@@ -55,3 +55,9 @@ El historial de Mailchimp es casi todo promocional, así que no alcanza para des
 
 - El conocimiento externo se guarda con `fuente_conocimiento = 'fuente_externa'` en `ecai.memoria` y nunca se mezcla con lo aprendido de nuestras campañas (`campanas_propias`). La columna y la regla quedaron en la migración 012 (`contenido_educativo.fuentes_externas` en `ecai.config`).
 - Cada contenido educativo cita su fuente y se revisa antes de publicarse. No se inventan datos técnicos ni pruebas de producto.
+
+## Gestión dinámica de parámetros estratégicos y editoriales (pedido el 2026-12-24)
+
+- **Pedido por:** Gustavo, 2026-12-24.
+- **Estado:** documentado como requisito de arquitectura ([arquitectura.md](arquitectura.md#gestión-dinámica-de-parámetros)). No interrumpe la etapa actual; se construye junto con las herramientas y agentes de la etapa siguiente.
+- **Resumen:** los parámetros de la estrategia y de la línea editorial (prioridades temáticas, públicos, frecuencia, tono, formatos, distribución de contenidos) se cambian sin tocar workflows ni código, también con instrucciones en lenguaje natural, de forma permanente, temporal o solo para una campaña. Todo cambio queda versionado, se puede comparar y revertir, y los cambios estratégicos requieren aprobación humana. La IA puede recomendar cambios a partir de los resultados, pero nunca modificar la estrategia por su cuenta.
