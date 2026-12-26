@@ -261,8 +261,12 @@ BEGIN
   ASSERT ecai.mc_cola_tomar('TEST6', 993, 5)->0->>'corrida' = '2' AND jsonb_array_length(ecai.mc_cola_tomar('TEST6', 993, 5)) = 0, 'lo ya clasificado no se repite';
   ASSERT (SELECT sum(campanas) FROM ecai.v_cola_clasificacion WHERE muestra = 'TEST6') = 6, 'vista de la cola';
   ASSERT NOT EXISTS (SELECT 1 FROM ecai.mc_muestras a JOIN ecai.mc_muestras b USING (campana_id) WHERE a.muestra = 'independiente_20' AND b.muestra NOT IN ('independiente_20','historico_335')), 'las 20 reservadas no estuvieron en otras muestras';
-  ASSERT ecai.prompt_obtener('clasificacion.campana')->>'sistema' LIKE '%PROTAGONISMO%' AND ecai.prompt_obtener('clasificacion.campana')->>'sistema' LIKE '%linea_producto: profesional%', 'prompt v6 activo';
+  ASSERT (SELECT sistema LIKE '%PROTAGONISMO%' AND sistema LIKE '%linea_producto: profesional%' FROM ecai.prompts WHERE clave = 'clasificacion.campana' AND notas LIKE 'v6 taxonomía 2.2%'), 'prompt v6';
   RAISE NOTICE 'PASS 21 taxonomía 2.2, clasificación v6 y cola';
+  -- 22. Prompt v7 (regresión)
+  ASSERT ecai.prompt_obtener('clasificacion.campana')->>'sistema' LIKE '%nunca como multicategoría%' AND ecai.prompt_obtener('clasificacion.campana')->>'sistema' LIKE '%PROTAGONISMO%', 'prompt v7 activo';
+  ASSERT ecai.mc_canal_online_explicito('Taladro BOSCH Ver Producto ([enlace])'), 'Ver producto es venta online';
+  RAISE NOTICE 'PASS 22 prompt v7';
 END $$;
 
 ROLLBACK;
