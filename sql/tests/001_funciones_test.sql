@@ -267,6 +267,16 @@ BEGIN
   ASSERT ecai.prompt_obtener('clasificacion.campana')->>'sistema' LIKE '%nunca como multicategoría%' AND ecai.prompt_obtener('clasificacion.campana')->>'sistema' LIKE '%PROTAGONISMO%', 'prompt v7 activo';
   ASSERT ecai.mc_canal_online_explicito('Taladro BOSCH Ver Producto ([enlace])'), 'Ver producto es venta online';
   RAISE NOTICE 'PASS 22 prompt v7';
+  -- 23. Conocimiento histórico orientativo
+  ASSERT (SELECT count(*) FROM ecai.v_conocimiento_agentes WHERE clave LIKE 'hist.%' OR clave LIKE 'corr.%' OR clave LIKE 'hip.%') >= 20, 'conocimiento cargado';
+  ASSERT NOT EXISTS (SELECT 1 FROM ecai.memoria WHERE uso = 'regla_aprobada'), 'ningún aprendizaje es regla obligatoria';
+  ASSERT (SELECT bool_and(estado = 'propuesta') FROM ecai.memoria WHERE naturaleza IN ('hipotesis','recomendacion') AND clave LIKE 'hip.%'), 'hipótesis quedan propuestas';
+  BEGIN
+    UPDATE ecai.memoria SET uso = 'regla_aprobada', confirmado_por = NULL, estado = 'propuesta' WHERE clave = 'hip.h1_educacion';
+    RAISE EXCEPTION 'debió fallar';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+  RAISE NOTICE 'PASS 23 conocimiento histórico';
 END $$;
 
 ROLLBACK;

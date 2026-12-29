@@ -20,3 +20,6 @@
 
 ## Estado de n8n al cierre
 WF02 Clasificar, WF02 Leer contenido, util Inspección y util Migraciones desactivados; solo WF00 Vigilancia activo.
+
+## Cierre (2026-12-29)
+Gustavo aprobó el informe y cerró la Etapa 2. Observaciones documentadas en la sección «Observaciones de cierre» del informe: universo de cada CTR (200 enviadas vs 180 con 5.000+ entregados), profesión confirmada vs afinidad inferida, automatizaciones separadas (38 no analizadas), control de clics automatizados y criterios estadísticos (≈13.000 por grupo para detectar +50% sobre CTR 0,6%; ≈33.000 para +30%), revisión humana de 10 campañas pendiente. Conocimiento guardado en `ecai.memoria` (migración 015): 7 hechos y 8 correlaciones confirmados, 7 hipótesis, 3 recomendaciones y 3 conclusiones propuestas; todo `uso = 'orientativo'`.

@@ -38,3 +38,17 @@ La IA puede **recomendar** cambios a partir de los resultados, con la evidencia 
 - **Impacto sobre contenidos:** cada contenido guarda la versión de parámetros con la que se generó. Al cambiar la configuración, los borradores afectados se marcan para regenerar y los aprobados vuelven a `pendiente_de_aprobacion` con el motivo.
 - **Antes y después:** cada versión de parámetros queda asociada a las campañas que usaron esa versión, para comparar resultados por versión con la misma lógica de medición.
 - **Reversión:** volver a una versión anterior crea una versión nueva con el valor viejo (queda registrado), con la misma aprobación que cualquier cambio estratégico.
+
+## Decisiones de Gustavo del 2026-12-29 (aprobación de la Etapa 3)
+
+- **Arquitectura híbrida:** agentes ReAct para investigación, planificación y análisis; workflows determinísticos para cálculos, permisos, aprobaciones, costos y operaciones. Un agente nunca decide sus propios permisos.
+- **Seis agentes:** Investigador (nuevo, separado del Redactor: investiga temas y descubre oportunidades, tendencias, lanzamientos y necesidades; entrega dossiers con evidencia, fuentes, oportunidades, productos relacionados y propuestas), Estratega, Planificador, Redactor, Revisor y Analista.
+- **Fuentes aprobadas inicialmente:** AEA, IRAM, Schneider Electric, Siemens, ABB, Cambre, Steck, Genrod y Ledvance, respetando licencias. El Investigador puede proponer fuentes nuevas para aprobación. Google Trends y otras fuentes de tendencias quedan como herramientas futuras.
+- **Reutilizar:** Qdrant, Neon, resultados de los workflows de afinidad y herramientas existentes compatibles con las restricciones.
+- **Parámetros versionados:** además de lo anterior, modelos de IA, objetivos de rendimiento, límites de frecuencia por contacto y presupuestos por agente.
+- **Aprobaciones:** Gustavo es por ahora el único aprobador de estrategia, calendario y contenidos; la arquitectura admite sumar aprobadores y responsables técnicos. Toda aprobación queda vinculada a la versión exacta (huella) del contenido. Los contenidos de seguridad eléctrica, normativa o dimensionamiento requieren revisión técnica humana antes de publicarse.
+- **Interfaz:** una interfaz sencilla para ingresar ideas en lenguaje natural, modificar parámetros, revisar propuestas, pedir cambios y aprobar, sin entrar a n8n.
+- **Conocimiento histórico:** orientativo; nunca se convierte en regla editorial obligatoria sin aprobación humana (migración 015, columna `memoria.uso`).
+- **Presupuesto:** US$ 5 para las pruebas de la etapa; corte preventivo mensual de US$ 18.
+
+Propuesta técnica de herramientas: https://claude.ai/artifact/3kcNxENgSK6dLdHpiG1Bj4
