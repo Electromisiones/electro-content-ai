@@ -338,6 +338,11 @@ BEGIN
   END;
   ASSERT jsonb_array_length(ecai.fuentes_resumen()) >= 1, 'resumen de fuentes';
   RAISE NOTICE 'PASS 25 prototipo';
+  -- 26. Búsqueda por relevancia: no exige todas las palabras y entiende sinónimos
+  ASSERT jsonb_array_length(ecai.fuentes_buscar('diferencias termomagnético diferencial')) >= 1, 'consulta con palabras ausentes igual encuentra';
+  ASSERT jsonb_array_length(ecai.fuentes_buscar('disyuntor')) >= 1, 'sinónimo disyuntor encuentra diferencial';
+  ASSERT jsonb_array_length(ecai.fuentes_buscar('')) = 0, 'consulta vacía';
+  RAISE NOTICE 'PASS 26 búsqueda por relevancia';
 END $$;
 
 ROLLBACK;

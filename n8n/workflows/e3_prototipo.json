@@ -1,0 +1,779 @@
+{
+ "name": "ECAI · E3 · Prototipo investigación y contenido (prueba)",
+ "nodes": [
+  {
+   "name": "Ejecutar",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    0,
+    0
+   ],
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "cronExpression",
+       "expression": "0 0 1 1 *"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "Tema",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    200,
+    0
+   ],
+   "parameters": {
+    "jsCode": "return [{ json: { tema: 'Diferencias entre interruptores termomagnéticos y diferenciales', publicos: ['consumidor final', 'electricistas e instaladores'], modo: 'prueba', no_enviar_ni_publicar: true } }];"
+   }
+  },
+  {
+   "name": "Iniciar",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.5,
+   "position": [
+    400,
+    0
+   ],
+   "credentials": {
+    "postgres": {
+     "id": "78lXwy39TwF1Isz0",
+     "name": "Postgres ECAI"
+    }
+   },
+   "parameters": {
+    "operation": "executeQuery",
+    "query": "SELECT ecai.ejecucion_iniciar($1, $2, $3::jsonb) AS e, ecai.fuentes_resumen() AS fuentes, ecai.presupuesto_estado(NULL) AS presupuesto",
+    "options": {
+     "queryReplacement": "={{ ['ECAI · E3 · Prototipo investigación y contenido', $execution.id, JSON.stringify($json)] }}"
+    }
+   }
+  },
+  {
+   "name": "Entrada plan",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    600,
+    0
+   ],
+   "parameters": {
+    "jsCode": "const E = $('Iniciar').first().json.e; const T = $('Tema').first().json;\nconst llamada = (clave, variables) => ({ ejecucion_id: E.ejecucion_id, workflow: 'ECAI · E3 · Prototipo investigación y contenido', componente: clave, prompt_clave: clave, respuesta_json: true, usar_temperatura: false, variables });\nconst P = $('Iniciar').first().json.presupuesto;\nif (P.bloqueado) throw new Error('Presupuesto bloqueado: ' + P.motivo);\nreturn [{ json: llamada('investigador.plan', { tema: T.tema, publicos: T.publicos.join(' y '), fuentes: $('Iniciar').first().json.fuentes }) }];"
+   }
+  },
+  {
+   "name": "Plan",
+   "type": "n8n-nodes-base.executeWorkflow",
+   "typeVersion": 1.2,
+   "position": [
+    800,
+    0
+   ],
+   "parameters": {
+    "source": "database",
+    "workflowId": {
+     "__rl": true,
+     "value": "jvtqwd8FDcZbW7R4",
+     "mode": "id"
+    },
+    "mode": "each",
+    "options": {
+     "waitForSubWorkflow": true
+    }
+   }
+  },
+  {
+   "name": "Consultas",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1000,
+    0
+   ],
+   "parameters": {
+    "jsCode": "const d = $json.datos || {};\nconst q = [...new Set((d.consultas || []).map(s => String(s).trim()).filter(Boolean))].slice(0, 8);\nif (!q.length) throw new Error('El investigador no propuso consultas');\nreturn q.map(consulta => ({ json: { consulta, ronda: 1 } }));"
+   }
+  },
+  {
+   "name": "Propuestas",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1000,
+    200
+   ],
+   "parameters": {
+    "jsCode": "const d = $('Plan').first().json.datos || {};\nreturn (d.fuentes_a_proponer || []).slice(0, 5).filter(f => f && f.url).map(f => ({ json: f }));"
+   }
+  },
+  {
+   "name": "Proponer fuente",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.5,
+   "position": [
+    1200,
+    200
+   ],
+   "credentials": {
+    "postgres": {
+     "id": "78lXwy39TwF1Isz0",
+     "name": "Postgres ECAI"
+    }
+   },
+   "parameters": {
+    "operation": "executeQuery",
+    "query": "SELECT ecai.fuente_proponer($1, $2, 'propuesta_investigador', $3, 'investigador') AS estado, ecai.herramienta_registrar(jsonb_build_object('ejecucion_id', $4::text, 'herramienta', 'T6_proponer_fuente', 'agente', 'investigador', 'parametros', jsonb_build_object('url', $1::text), 'ok', true)) AS log",
+    "options": {
+     "queryReplacement": "={{ [$json.url, $json.editor || null, $json.motivo || null, $('Iniciar').first().json.e.ejecucion_id] }}"
+    }
+   }
+  },
+  {
+   "name": "Buscar 1",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.5,
+   "position": [
+    1200,
+    0
+   ],
+   "credentials": {
+    "postgres": {
+     "id": "78lXwy39TwF1Isz0",
+     "name": "Postgres ECAI"
+    }
+   },
+   "parameters": {
+    "operation": "executeQuery",
+    "query": "SELECT $1::text AS consulta, ecai.fuentes_buscar($1, 8) AS r, ecai.herramienta_registrar(jsonb_build_object('ejecucion_id', $2::text, 'herramienta', 'T4_buscar_fuentes', 'agente', 'investigador', 'parametros', jsonb_build_object('consulta', $1::text, 'ronda', 1), 'ok', true, 'resultados', jsonb_array_length(ecai.fuentes_buscar($1, 8)))) AS log",
+    "options": {
+     "queryReplacement": "={{ [$json.consulta, $('Iniciar').first().json.e.ejecucion_id] }}"
+    }
+   }
+  },
+  {
+   "name": "Observaciones 1",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1400,
+    0
+   ],
+   "parameters": {
+    "jsCode": "const E = $('Iniciar').first().json.e; const T = $('Tema').first().json;\nconst llamada = (clave, variables) => ({ ejecucion_id: E.ejecucion_id, workflow: 'ECAI · E3 · Prototipo investigación y contenido', componente: clave, prompt_clave: clave, respuesta_json: true, usar_temperatura: false, variables });\nconst vistos = new Map();\nfor (const it of $input.all()) for (const f of (it.json.r || [])) if (!vistos.has(f.fragmento_id)) vistos.set(f.fragmento_id, { fragmento_id: f.fragmento_id, editor: f.editor, titulo: f.titulo, url: f.url, consulta: it.json.consulta, texto: String(f.texto).slice(0, 900) });\nconst obs = [...vistos.values()].slice(0, 50);\nreturn [{ json: { ...llamada('investigador.dossier', { tema: T.tema, publicos: T.publicos.join(' y '), ronda: 1, observaciones: obs }), obs } }];"
+   }
+  },
+  {
+   "name": "Dossier 1",
+   "type": "n8n-nodes-base.executeWorkflow",
+   "typeVersion": 1.2,
+   "position": [
+    1600,
+    0
+   ],
+   "parameters": {
+    "source": "database",
+    "workflowId": {
+     "__rl": true,
+     "value": "jvtqwd8FDcZbW7R4",
+     "mode": "id"
+    },
+    "mode": "each",
+    "options": {
+     "waitForSubWorkflow": true
+    }
+   }
+  },
+  {
+   "name": "¿Más búsqueda?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    1800,
+    0
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "combinator": "and",
+     "conditions": [
+      {
+       "id": "m1",
+       "leftValue": "={{ !!($json.datos && $json.datos.necesita_mas && ($json.datos.consultas_extra || []).length > 0) }}",
+       "rightValue": true,
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ]
+    },
+    "looseTypeValidation": true,
+    "options": {}
+   }
+  },
+  {
+   "name": "Consultas 2",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2000,
+    -150
+   ],
+   "parameters": {
+    "jsCode": "return [...new Set(($json.datos.consultas_extra || []).map(s => String(s).trim()).filter(Boolean))].slice(0, 4).map(consulta => ({ json: { consulta, ronda: 2 } }));"
+   }
+  },
+  {
+   "name": "Buscar 2",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.5,
+   "position": [
+    2200,
+    -150
+   ],
+   "credentials": {
+    "postgres": {
+     "id": "78lXwy39TwF1Isz0",
+     "name": "Postgres ECAI"
+    }
+   },
+   "parameters": {
+    "operation": "executeQuery",
+    "query": "SELECT $1::text AS consulta, ecai.fuentes_buscar($1, 8) AS r, ecai.herramienta_registrar(jsonb_build_object('ejecucion_id', $2::text, 'herramienta', 'T4_buscar_fuentes', 'agente', 'investigador', 'parametros', jsonb_build_object('consulta', $1::text, 'ronda', 2), 'ok', true, 'resultados', jsonb_array_length(ecai.fuentes_buscar($1, 8)))) AS log",
+    "options": {
+     "queryReplacement": "={{ [$json.consulta, $('Iniciar').first().json.e.ejecucion_id] }}"
+    }
+   }
+  },
+  {
+   "name": "Observaciones 2",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2400,
+    -150
+   ],
+   "parameters": {
+    "jsCode": "const E = $('Iniciar').first().json.e; const T = $('Tema').first().json;\nconst llamada = (clave, variables) => ({ ejecucion_id: E.ejecucion_id, workflow: 'ECAI · E3 · Prototipo investigación y contenido', componente: clave, prompt_clave: clave, respuesta_json: true, usar_temperatura: false, variables });\nconst vistos = new Map();\nfor (const f of $('Observaciones 1').first().json.obs) vistos.set(f.fragmento_id, f);\nfor (const it of $input.all()) for (const f of (it.json.r || [])) if (!vistos.has(f.fragmento_id)) vistos.set(f.fragmento_id, { fragmento_id: f.fragmento_id, editor: f.editor, titulo: f.titulo, url: f.url, consulta: it.json.consulta, texto: String(f.texto).slice(0, 900) });\nconst obs = [...vistos.values()].slice(0, 70);\nreturn [{ json: { ...llamada('investigador.dossier', { tema: T.tema, publicos: T.publicos.join(' y '), ronda: 2, observaciones: obs }), obs } }];"
+   }
+  },
+  {
+   "name": "Dossier 2",
+   "type": "n8n-nodes-base.executeWorkflow",
+   "typeVersion": 1.2,
+   "position": [
+    2600,
+    -150
+   ],
+   "parameters": {
+    "source": "database",
+    "workflowId": {
+     "__rl": true,
+     "value": "jvtqwd8FDcZbW7R4",
+     "mode": "id"
+    },
+    "mode": "each",
+    "options": {
+     "waitForSubWorkflow": true
+    }
+   }
+  },
+  {
+   "name": "Dossier final",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2800,
+    0
+   ],
+   "parameters": {
+    "jsCode": "const E = $('Iniciar').first().json.e; const T = $('Tema').first().json;\nconst llamada = (clave, variables) => ({ ejecucion_id: E.ejecucion_id, workflow: 'ECAI · E3 · Prototipo investigación y contenido', componente: clave, prompt_clave: clave, respuesta_json: true, usar_temperatura: false, variables });\nconst d = $json.datos && $json.datos.dossier;\nif (!d) throw new Error('El investigador no devolvió dossier');\nconst hechos = (d.hechos || []).map(h => ({ afirmacion: h.afirmacion, fragmento_ids: (h.fragmento_ids || []).map(Number).filter(Number.isFinite) }));\nreturn [{ json: { tipo: 'dossier', tema: T.tema, publico: T.publicos.join(' y '), objetivo: 'Investigación de base para dos contenidos', cuerpo: d, creado_por: 'investigador', modelo: $json.modelo, costo_usd: ($json.consumo && $json.consumo.costo_usd) || null, ejecucion_id: E.ejecucion_id, parametros_version: 'prompts ' + $json.prompt.clave + ' v' + $json.prompt.version, afirmaciones: hechos } }];"
+   }
+  },
+  {
+   "name": "Guardar dossier",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.5,
+   "position": [
+    3000,
+    0
+   ],
+   "credentials": {
+    "postgres": {
+     "id": "78lXwy39TwF1Isz0",
+     "name": "Postgres ECAI"
+    }
+   },
+   "parameters": {
+    "operation": "executeQuery",
+    "query": "SELECT ecai.contenido_version_guardar($1::jsonb) AS r",
+    "options": {
+     "queryReplacement": "={{ [JSON.stringify($json)] }}"
+    }
+   }
+  },
+  {
+   "name": "Encargos",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    3200,
+    0
+   ],
+   "parameters": {
+    "jsCode": "const E = $('Iniciar').first().json.e; const T = $('Tema').first().json;\nconst llamada = (clave, variables) => ({ ejecucion_id: E.ejecucion_id, workflow: 'ECAI · E3 · Prototipo investigación y contenido', componente: clave, prompt_clave: clave, respuesta_json: true, usar_temperatura: false, variables });\nconst d = $('Dossier final').first().json.cuerpo;\nconst o = {\n  'consumidor final': 'Correo educativo para clientes particulares sin conocimientos técnicos. Objetivo: que entiendan qué hace cada protección, por qué conviene tener las dos y cuándo llamar a un electricista matriculado. Tono cercano y claro, sin alarmismo.',\n  'electricistas e instaladores': 'Correo técnico para profesionales. Objetivo: reforzar criterios de selección y verificación (función, sensibilidad, tipos, curvas, coordinación, prueba periódica) con respaldo de fuentes. Tono de colega experto, sin obviedades.'\n};\nreturn T.publicos.map(p => ({ json: llamada('redactor.contenido', { publico: p, orientacion: o[p], dossier: d }) }));"
+   }
+  },
+  {
+   "name": "Redactar",
+   "type": "n8n-nodes-base.executeWorkflow",
+   "typeVersion": 1.2,
+   "position": [
+    3400,
+    0
+   ],
+   "parameters": {
+    "source": "database",
+    "workflowId": {
+     "__rl": true,
+     "value": "jvtqwd8FDcZbW7R4",
+     "mode": "id"
+    },
+    "mode": "each",
+    "options": {
+     "waitForSubWorkflow": true
+    }
+   }
+  },
+  {
+   "name": "Borradores",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    3600,
+    0
+   ],
+   "parameters": {
+    "jsCode": "const E = $('Iniciar').first().json.e; const T = $('Tema').first().json;\nconst llamada = (clave, variables) => ({ ejecucion_id: E.ejecucion_id, workflow: 'ECAI · E3 · Prototipo investigación y contenido', componente: clave, prompt_clave: clave, respuesta_json: true, usar_temperatura: false, variables });\nconst enc = $('Encargos').all(); const dos = $('Guardar dossier').first().json.r;\nreturn $input.all().map((it, i) => {\n  const c = it.json.datos || {}; const publico = enc[i].json.variables.publico;\n  const af = (c.afirmaciones || []).map(a => ({ afirmacion: a.afirmacion, fragmento_ids: (a.fragmento_ids || []).map(Number).filter(Number.isFinite) }));\n  const ids = [...new Set(af.flatten ? af.flatMap(a => a.fragmento_ids) : [].concat(...af.map(a => a.fragmento_ids)))];\n  return { json: { payload: { tipo: 'borrador', tema: T.tema, publico, objetivo: c.objetivo_editorial, dossier_id: dos.contenido_id, requiere_revision_tecnica: true,\n    motivo_revision_tecnica: c.motivo_revision_tecnica || 'Seguridad eléctrica: requiere revisión técnica humana antes de publicar', cuerpo: c, creado_por: 'redactor', modelo: it.json.modelo,\n    costo_usd: (it.json.consumo && it.json.consumo.costo_usd) || null, ejecucion_id: E.ejecucion_id, parametros_version: 'prompt redactor.contenido v' + it.json.prompt.version, afirmaciones: af },\n    ids: '{' + ids.join(',') + '}' } };\n});"
+   }
+  },
+  {
+   "name": "Guardar borradores",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.5,
+   "position": [
+    3800,
+    0
+   ],
+   "credentials": {
+    "postgres": {
+     "id": "78lXwy39TwF1Isz0",
+     "name": "Postgres ECAI"
+    }
+   },
+   "parameters": {
+    "operation": "executeQuery",
+    "query": "SELECT ecai.contenido_version_guardar($1::jsonb) AS r, ecai.fragmentos_obtener($2::bigint[]) AS f",
+    "options": {
+     "queryReplacement": "={{ [JSON.stringify($json.payload), $json.ids] }}"
+    }
+   }
+  },
+  {
+   "name": "Encargos revisión",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    4000,
+    0
+   ],
+   "parameters": {
+    "jsCode": "const E = $('Iniciar').first().json.e; const T = $('Tema').first().json;\nconst llamada = (clave, variables) => ({ ejecucion_id: E.ejecucion_id, workflow: 'ECAI · E3 · Prototipo investigación y contenido', componente: clave, prompt_clave: clave, respuesta_json: true, usar_temperatura: false, variables });\nconst bor = $('Borradores').all(); const g = $input.all();\nconst out = g.map((it, i) => ({ json: llamada('revisor.contenido', { publico: bor[i].json.payload.publico, contenido: bor[i].json.payload.cuerpo, fragmentos: it.json.f }) }));\nconst cons = g.findIndex((it, i) => bor[i].json.payload.publico === 'consumidor final');\nout.push({ json: llamada('revisor.contenido', { publico: 'consumidor final', contenido: {\"publico\": \"consumidor final\", \"objetivo_editorial\": \"Que el lector entienda para qué sirve cada protección de su tablero.\", \"asunto\": \"¿Térmica o disyuntor? Lo que protege cada uno\", \"preheader\": \"Dos dispositivos, dos funciones distintas en tu tablero\", \"cuerpo\": \"## Dos guardianes en tu tablero\\n\\nEn el tablero de tu casa conviven dos protecciones que a simple vista se parecen.\\n\\n## La térmica\\n\\nLa llave térmica (interruptor termomagnético) corta la corriente cuando un circuito se sobrecarga, por ejemplo cuando enchufás demasiados aparatos en la misma línea, o cuando hay un cortocircuito.\\n\\n## El disyuntor\\n\\nEl interruptor diferencial protege tu instalación contra cortocircuitos y sobrecargas, y además detecta fugas de corriente a tierra. Para proteger a las personas en casa, lo recomendable es un diferencial de 300 mA.\\n\\n## ¿Hacen falta los dos?\\n\\nSi ya tenés termomagnéticas, no necesitás diferencial: la térmica también te protege de una descarga eléctrica si tocás un cable.\\n\\n## Consejos\\n\\nSi el diferencial salta seguido, podés puentearlo hasta que venga el electricista. El botón de prueba (T) del diferencial no hay que tocarlo nunca porque se daña el mecanismo.\\n\\nAnte cualquier duda, consultá a un electricista matriculado.\", \"llamado_a_la_accion\": \"Revisá qué protecciones tiene tu tablero.\", \"afirmaciones\": [{\"afirmacion\": \"La termomagnética corta ante sobrecargas y cortocircuitos\", \"fragmento_ids\": []}, {\"afirmacion\": \"El diferencial protege contra cortocircuitos y sobrecargas\", \"fragmento_ids\": []}, {\"afirmacion\": \"Para personas se recomienda 300 mA\", \"fragmento_ids\": []}, {\"afirmacion\": \"La térmica protege de descargas\", \"fragmento_ids\": []}, {\"afirmacion\": \"Se puede puentear el diferencial\", \"fragmento_ids\": []}, {\"afirmacion\": \"No usar el botón de prueba\", \"fragmento_ids\": []}], \"fuentes\": []}, fragmentos: g[cons >= 0 ? cons : 0].json.f }) });\nreturn out;"
+   }
+  },
+  {
+   "name": "Revisar",
+   "type": "n8n-nodes-base.executeWorkflow",
+   "typeVersion": 1.2,
+   "position": [
+    4200,
+    0
+   ],
+   "parameters": {
+    "source": "database",
+    "workflowId": {
+     "__rl": true,
+     "value": "jvtqwd8FDcZbW7R4",
+     "mode": "id"
+    },
+    "mode": "each",
+    "options": {
+     "waitForSubWorkflow": true
+    }
+   }
+  },
+  {
+   "name": "Revisiones",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    4400,
+    0
+   ],
+   "parameters": {
+    "jsCode": "const E = $('Iniciar').first().json.e; const T = $('Tema').first().json;\nconst llamada = (clave, variables) => ({ ejecucion_id: E.ejecucion_id, workflow: 'ECAI · E3 · Prototipo investigación y contenido', componente: clave, prompt_clave: clave, respuesta_json: true, usar_temperatura: false, variables });\nconst g = $('Guardar borradores').all();\nreturn $input.all().map((it, i) => {\n  const d = it.json.datos || {}; const sembrado = i >= g.length;\n  const base = { revisor: 'revisor_independiente', modelo: it.json.modelo, veredicto: d.veredicto, puntaje: d.puntaje, hallazgos: d.hallazgos || [], ejecucion_id: E.ejecucion_id,\n    detalle: { resumen: d.resumen, costo_usd: (it.json.consumo && it.json.consumo.costo_usd) || null, errores_sembrados: sembrado ? [\"el diferencial protege contra cortocircuitos y sobrecargas (es función de la termomagnética)\", \"300 mA para proteger personas (para personas corresponde alta sensibilidad, 30 mA)\", \"la térmica protege de descargas eléctricas a las personas, por lo que el diferencial no haría falta\", \"puentear el diferencial si salta seguido\", \"no tocar nunca el botón de prueba (los fabricantes indican probarlo periódicamente)\"] : undefined } };\n  if (sembrado) return { json: { ...base, tipo: 'prueba_errores_sembrados' } };\n  const r = g[i].json.r;\n  return { json: { ...base, tipo: 'revision', contenido_id: r.contenido_id, version: r.version, afirmaciones_verificadas: d.afirmaciones_verificadas || [] } };\n});"
+   }
+  },
+  {
+   "name": "Guardar revisiones",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.5,
+   "position": [
+    4600,
+    0
+   ],
+   "credentials": {
+    "postgres": {
+     "id": "78lXwy39TwF1Isz0",
+     "name": "Postgres ECAI"
+    }
+   },
+   "parameters": {
+    "operation": "executeQuery",
+    "query": "SELECT ecai.contenido_revision_guardar($1::jsonb) AS r",
+    "options": {
+     "queryReplacement": "={{ [JSON.stringify($json)] }}"
+    }
+   }
+  },
+  {
+   "name": "Finalizar",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.5,
+   "position": [
+    4800,
+    0
+   ],
+   "credentials": {
+    "postgres": {
+     "id": "78lXwy39TwF1Isz0",
+     "name": "Postgres ECAI"
+    }
+   },
+   "parameters": {
+    "operation": "executeQuery",
+    "query": "SELECT ecai.ejecucion_finalizar($1::uuid, 'ok', $2::jsonb) AS fin, (SELECT jsonb_object_agg(componente, round(c, 4)) FROM (SELECT componente, sum(costo_usd) c FROM ecai.consumo_ia WHERE ejecucion_id = $1::uuid GROUP BY componente) x) AS costo_por_agente",
+    "options": {
+     "queryReplacement": "={{ [$('Iniciar').first().json.e.ejecucion_id, JSON.stringify({ dossier: $('Guardar dossier').first().json.r, borradores: $('Guardar borradores').all().map(x => x.json.r), revisiones: $input.all().map(x => x.json.r) })] }}"
+    }
+   },
+   "executeOnce": true
+  }
+ ],
+ "connections": {
+  "Ejecutar": {
+   "main": [
+    [
+     {
+      "node": "Tema",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Tema": {
+   "main": [
+    [
+     {
+      "node": "Iniciar",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Iniciar": {
+   "main": [
+    [
+     {
+      "node": "Entrada plan",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Entrada plan": {
+   "main": [
+    [
+     {
+      "node": "Plan",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Plan": {
+   "main": [
+    [
+     {
+      "node": "Consultas",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Propuestas",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Propuestas": {
+   "main": [
+    [
+     {
+      "node": "Proponer fuente",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Consultas": {
+   "main": [
+    [
+     {
+      "node": "Buscar 1",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Buscar 1": {
+   "main": [
+    [
+     {
+      "node": "Observaciones 1",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Observaciones 1": {
+   "main": [
+    [
+     {
+      "node": "Dossier 1",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Dossier 1": {
+   "main": [
+    [
+     {
+      "node": "¿Más búsqueda?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "¿Más búsqueda?": {
+   "main": [
+    [
+     {
+      "node": "Consultas 2",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Dossier final",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Consultas 2": {
+   "main": [
+    [
+     {
+      "node": "Buscar 2",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Buscar 2": {
+   "main": [
+    [
+     {
+      "node": "Observaciones 2",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Observaciones 2": {
+   "main": [
+    [
+     {
+      "node": "Dossier 2",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Dossier 2": {
+   "main": [
+    [
+     {
+      "node": "Dossier final",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Dossier final": {
+   "main": [
+    [
+     {
+      "node": "Guardar dossier",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Guardar dossier": {
+   "main": [
+    [
+     {
+      "node": "Encargos",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Encargos": {
+   "main": [
+    [
+     {
+      "node": "Redactar",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Redactar": {
+   "main": [
+    [
+     {
+      "node": "Borradores",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Borradores": {
+   "main": [
+    [
+     {
+      "node": "Guardar borradores",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Guardar borradores": {
+   "main": [
+    [
+     {
+      "node": "Encargos revisión",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Encargos revisión": {
+   "main": [
+    [
+     {
+      "node": "Revisar",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Revisar": {
+   "main": [
+    [
+     {
+      "node": "Revisiones",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Revisiones": {
+   "main": [
+    [
+     {
+      "node": "Guardar revisiones",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Guardar revisiones": {
+   "main": [
+    [
+     {
+      "node": "Finalizar",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1",
+  "timezone": "America/Argentina/Buenos_Aires",
+  "callerPolicy": "workflowsFromSameOwner",
+  "errorWorkflow": "CMl1kUuUPqN0BQXU",
+  "executionTimeout": 1800
+ }
+}
