@@ -11,6 +11,8 @@ URLS=[
  ("https://new.abb.com/docs/librariesprovider78/default-document-library/solucion-diferencial-y-residual-para-fallas-a-tierra-y-para-las-personas.pdf?sfvrsn=21a19808_2","guia_tecnica"),
  ("https://library.e.abb.com/public/c19962ebb95b8d9cc125791a00395bc8/1TXA007102G0701_CT3_.pdf","cuaderno_tecnico"),
  ("https://assets.new.siemens.com/siemens/assets/api/uuid:5a87eaa4-16cc-4776-b209-9382e50a2f11/manual-del-instalador-2020-sentron-13.pdf","guia_instalador"),
+ ("https://aea.org.ar/producto/90364-7-770/","ficha_reglamentacion"),
+ ("https://aea.org.ar/ficha-tecnicas-reglamentaciones/aea-90364-7-711/","ficha_reglamentacion"),
  ("https://www.electromisiones.com.ar/interruptor-diferencial","prueba_seguridad"),
  ("http://www.se.com/ar/es/","prueba_seguridad"),
  ("https://www.ejemplo-no-aprobado.com/diferencial","prueba_seguridad"),
