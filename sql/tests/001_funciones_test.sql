@@ -277,6 +277,51 @@ BEGIN
   EXCEPTION WHEN check_violation THEN NULL;
   END;
   RAISE NOTICE 'PASS 23 conocimiento histórico';
+  -- 24. Fuentes, versiones y aprobaciones (Etapa 3, Fase A)
+  ASSERT NOT (ecai.fuente_url_permitida('https://www.electromisiones.com.ar/disyuntor')->>'permitida')::boolean, 'ecommerce bloqueado';
+  ASSERT ecai.fuente_url_permitida('https://img.electromisiones.com.ar/a.jpg')->>'motivo' = 'dominio_bloqueado', 'subdominio del ecommerce bloqueado';
+  ASSERT ecai.fuente_url_permitida('https://ejemplo.com/x')->>'motivo' = 'dominio_no_aprobado', 'dominio no aprobado';
+  ASSERT ecai.fuente_url_permitida('http://www.se.com/ar/es/')->>'motivo' = 'solo_https', 'solo https';
+  ASSERT (ecai.fuente_url_permitida('https://www.se.com/ar/es/faqs/x')->>'permitida')::boolean, 'fabricante aprobado';
+  ASSERT (ecai.fuente_url_permitida('https://new.abb.com/low-voltage')->>'permitida')::boolean, 'subdominio de fabricante aprobado';
+  ASSERT ecai.fuente_registrar('{"url":"https://www.electromisiones.com.ar/p","texto":"x"}')->>'motivo' = 'dominio_bloqueado', 'no se registra el ecommerce';
+  r := ecai.fuente_registrar(jsonb_build_object('url','https://www.se.com/ar/es/prueba','titulo','Prueba','texto',
+        repeat('El interruptor diferencial protege a las personas contra contactos indirectos detectando corrientes de fuga a tierra. ', 6) || E'\n\n' ||
+        repeat('El interruptor termomagnético protege la instalación contra sobrecargas y cortocircuitos. ', 6)));
+  ASSERT (r->>'ok')::boolean AND (r->>'fragmentos')::int >= 1, format('fuente registrada: %s', r);
+  ASSERT (ecai.fuente_registrar(jsonb_build_object('url','https://www.se.com/ar/es/prueba','texto',
+        repeat('El interruptor diferencial protege a las personas contra contactos indirectos detectando corrientes de fuga a tierra. ', 6) || E'\n\n' ||
+        repeat('El interruptor termomagnético protege la instalación contra sobrecargas y cortocircuitos. ', 6)))->>'sin_cambios')::boolean, 'misma fuente no se duplica';
+  ASSERT jsonb_array_length(ecai.fuentes_buscar('diferencial fuga')) >= 1, 'búsqueda encuentra fragmentos';
+  ASSERT ecai.fuentes_buscar('diferencial fuga')->0->>'url' = 'https://www.se.com/ar/es/prueba', 'búsqueda devuelve la URL';
+  ASSERT ecai.fuente_proponer('https://www.nuevo-fabricante.com/doc', 'Nuevo', 'fabricante', 'material técnico', 'investigador') = 'propuesto', 'fuente propuesta';
+  ASSERT NOT (ecai.fuente_url_permitida('https://www.nuevo-fabricante.com/doc')->>'permitida')::boolean, 'propuesta no se descarga hasta aprobarse';
+  r := ecai.contenido_version_guardar('{"tipo":"borrador","tema":"diferencial","publico":"consumidor","requiere_revision_tecnica":true,"cuerpo":{"asunto":"a"},"creado_por":"redactor","afirmaciones":[{"afirmacion":"protege personas","fragmento_ids":[1]},{"afirmacion":"sin fuente"}]}');
+  ASSERT (r->>'version')::int = 1 AND (r->>'afirmaciones')::int = 2, format('versión 1: %s', r);
+  BEGIN
+    PERFORM ecai.contenido_decidir((r->>'contenido_id')::bigint, 1, r->>'hash', 'Gustavo', 'aprobador', 'aprobado');
+    RAISE EXCEPTION 'debió exigir revisión técnica';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+  BEGIN
+    PERFORM ecai.contenido_decidir((r->>'contenido_id')::bigint, 1, r->>'hash', 'Gustavo', 'revisor_tecnico', 'aprobado');
+    RAISE EXCEPTION 'debió exigir permiso de revisor técnico';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  INSERT INTO ecai.aprobadores (persona, rol, alta_por) VALUES ('Tecnico Prueba', 'revisor_tecnico', 'test');
+  BEGIN
+    PERFORM ecai.contenido_decidir((r->>'contenido_id')::bigint, 1, 'otrahuella', 'Tecnico Prueba', 'revisor_tecnico', 'aprobado');
+    RAISE EXCEPTION 'debió rechazar otra huella';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+  PERFORM ecai.contenido_decidir((r->>'contenido_id')::bigint, 1, r->>'hash', 'Tecnico Prueba', 'revisor_tecnico', 'aprobado');
+  ASSERT ecai.contenido_decidir((r->>'contenido_id')::bigint, 1, r->>'hash', 'Gustavo', 'aprobador', 'aprobado')->>'estado' = 'aprobado', 'aprobado tras revisión técnica';
+  r := ecai.contenido_version_guardar(jsonb_build_object('contenido_id', r->>'contenido_id', 'cuerpo', '{"asunto":"b"}'::jsonb, 'creado_por', 'redactor'));
+  ASSERT (r->>'version')::int = 2 AND (SELECT estado FROM ecai.contenidos WHERE id = (r->>'contenido_id')::bigint) = 'pendiente_aprobacion', 'cambio vuelve a pendiente';
+  ASSERT NOT EXISTS (SELECT 1 FROM ecai.aprobaciones WHERE objeto_id = r->>'contenido_id' AND invalidada_en IS NULL), 'aprobaciones anteriores invalidadas';
+  ASSERT (SELECT afirmaciones_sin_fuente FROM ecai.v_contenidos WHERE id = (r->>'contenido_id')::bigint) = 0, 'vista de contenidos';
+  ASSERT ecai.presupuesto_estado(NULL) ? 'limite_etapa3_usd', 'presupuesto de la etapa 3';
+  RAISE NOTICE 'PASS 24 fuentes, versiones y aprobaciones';
 END $$;
 
 ROLLBACK;
