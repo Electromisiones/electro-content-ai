@@ -322,6 +322,22 @@ BEGIN
   ASSERT (SELECT afirmaciones_sin_fuente FROM ecai.v_contenidos WHERE id = (r->>'contenido_id')::bigint) = 0, 'vista de contenidos';
   ASSERT ecai.presupuesto_estado(NULL) ? 'limite_etapa3_usd', 'presupuesto de la etapa 3';
   RAISE NOTICE 'PASS 24 fuentes, versiones y aprobaciones';
+  -- 25. Prototipo: prompts, revisor independiente y revisiones
+  ASSERT ecai.prompt_obtener('revisor.contenido')->>'modelo' <> ecai.prompt_obtener('redactor.contenido')->>'modelo', 'revisor con modelo distinto del redactor';
+  ASSERT position(repeat(chr(123),2) || 'observaciones' || repeat(chr(125),2) in ecai.prompt_obtener('investigador.dossier')->>'plantilla') > 0, 'variables convertidas';
+  ASSERT position('[[' in ecai.prompt_obtener('redactor.contenido')->>'plantilla') = 0, 'sin corchetes dobles';
+  r := ecai.contenido_version_guardar('{"tipo":"borrador","tema":"t25","publico":"instalador","cuerpo":{"asunto":"x"},"creado_por":"redactor","afirmaciones":[{"afirmacion":"a","fragmento_ids":[1]}]}');
+  ASSERT (ecai.contenido_revision_guardar(jsonb_build_object('contenido_id', r->>'contenido_id', 'version', 1, 'veredicto', 'requiere_cambios', 'puntaje', 6,
+          'afirmaciones_verificadas', '[{"n":1,"respaldada":false,"nota":"no coincide"}]'::jsonb))->>'hash') = r->>'hash', 'revisión atada a la huella';
+  ASSERT (SELECT x.verificada = false FROM ecai.contenido_afirmaciones x WHERE x.contenido_id = (r->>'contenido_id')::bigint AND x.n = 1), 'afirmación marcada';
+  ASSERT (ecai.contenido_revision_guardar('{"tipo":"prueba_errores_sembrados","veredicto":"rechazar","hallazgos":[1,2,3,4]}')->>'ok')::boolean, 'prueba sembrada sin contenido';
+  BEGIN
+    PERFORM ecai.contenido_revision_guardar('{"tipo":"revision","veredicto":"x"}');
+    RAISE EXCEPTION 'debió exigir contenido';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+  ASSERT jsonb_array_length(ecai.fuentes_resumen()) >= 1, 'resumen de fuentes';
+  RAISE NOTICE 'PASS 25 prototipo';
 END $$;
 
 ROLLBACK;
