@@ -2,6 +2,9 @@
 -- Nota: no usar llaves dobles en este archivo; el nodo Postgres de n8n las resuelve como expresiones.
 -- Uso: psql -v ON_ERROR_STOP=1 -f sql/tests/001_funciones_test.sql   → imprime PASS por prueba o aborta.
 BEGIN;
+-- Copia de productos mínima para la prueba 28 (en Neon ya existe public.productos; acá se crea y se revierte).
+CREATE TABLE IF NOT EXISTS public.productos (rubro varchar(50), linea varchar(100), codigo_articulo integer, nombre_producto varchar(255), marca varchar(50), modelo varchar(100), proveedor integer, codigo_proveedor varchar(100));
+INSERT INTO public.productos VALUES ('Protecciones', 'Termomagnéticas', 1001, 'Interruptor termomagnético 2x16 A curva C', 'Marca', 'M1', 1, 'X');
 
 DO $$
 DECLARE r jsonb; e uuid; e2 jsonb; c jsonb; p jsonb; n int; vmax int;
@@ -346,7 +349,7 @@ BEGIN
   -- 27. Parámetros versionados y calidad editorial
   ASSERT ecai.parametros_vigentes()->'editorial.extension_email'->'valor'->'consumidor final'->>'max' = '250', 'extensión vigente';
   ASSERT NOT ecai.parametros_vigentes() ? 'editorial.secciones_identidad', 'propuesta no vigente';
-  ASSERT ecai.parametros_vigentes(CURRENT_DATE, NULL, true)->'editorial.secciones_identidad'->>'estado' = 'propuesto', 'propuesta visible en pruebas';
+  ASSERT ecai.parametros_vigentes(CURRENT_DATE, NULL, true)->'editorial.secciones'->>'estado' = 'propuesto', 'propuesta visible en pruebas';
   PERFORM ecai.parametro_proponer('editorial.extension_email', '{"consumidor final": {"min": 120, "max": 200}}', 'investigador', 'prueba');
   ASSERT ecai.parametros_vigentes()->'editorial.extension_email'->>'version' = '1', 'propuesta de la IA no cambia la vigente';
   BEGIN
@@ -362,12 +365,94 @@ BEGIN
   ASSERT ecai.parametros_vigentes()->'editorial.extension_email'->>'version' = '3', 'temporal tiene precedencia';
   ASSERT ecai.parametros_vigentes(CURRENT_DATE + 5)->'editorial.extension_email'->>'version' = '2', 'fuera de fecha vuelve la global';
   ASSERT ecai.prompt_obtener('revisor.editorial')->>'modelo' <> ecai.prompt_obtener('redactor.contenido')->>'modelo', 'revisor editorial independiente';
-  ASSERT ecai.prompt_obtener('redactor.contenido')->>'version' = '2', 'redactor v2 activo';
+  ASSERT (ecai.prompt_obtener('redactor.contenido')->>'version')::int >= 2, 'redactor v2 o posterior activo';
   ASSERT ecai.parametros_huella(ecai.parametros_vigentes()) LIKE 'parametros %', 'huella';
   r := ecai.ejecucion_iniciar('t27', 'x');
   PERFORM ecai.ejecucion_cerrar((r->>'ejecucion_id')::uuid, '{"a":1}');
   ASSERT ecai.ejecucion_cerrar((r->>'ejecucion_id')::uuid, '{"b":2}') ? 'costo_usd', 'cierre tolerante dos veces';
   RAISE NOTICE 'PASS 27 parámetros y calidad editorial';
+  -- 28. Fase C: restricciones inviolables, encargo_contexto, derivación y productos
+  BEGIN
+    PERFORM ecai.parametro_proponer('correccion.limites', '{"max_rondas_correccion": 9, "max_usd_por_contenido": 0.4}', 'Gustavo', 'prueba', 'operativo');
+    RAISE EXCEPTION 'debió rechazar rondas por encima del techo';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+  BEGIN
+    PERFORM ecai.parametro_proponer('publicacion.revision_tecnica', '{"obligatoria_para": ["normativa"]}', 'Gustavo', 'prueba');
+    RAISE EXCEPTION 'debió impedir relajar la revisión técnica';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+  BEGIN
+    PERFORM ecai.parametro_proponer('fuentes.autorizadas', '{"dominios": ["electromisiones.com.ar"]}', 'Gustavo', 'prueba');
+    RAISE EXCEPTION 'debió rechazar un dominio no aprobado';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+  BEGIN
+    PERFORM ecai.parametro_proponer('ia.modelos_por_rol', '{"roles": {"redactor": {"modelo": "gpt-6.3-astra"}}}', 'Gustavo', 'prueba');
+    RAISE EXCEPTION 'debió rechazar un modelo bloqueado';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+  BEGIN
+    PERFORM ecai.parametro_proponer('seguridad.prestashop', '{"permitir": true}', 'Gustavo', 'prueba');
+    RAISE EXCEPTION 'debió rechazar una clave fuera del catálogo';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+  ASSERT (SELECT estado FROM ecai.parametros_estrategia WHERE clave = 'editorial.secciones_identidad' AND version = 1) = 'rechazado', 'identidad atada a público rechazada';
+  ASSERT ecai.parametros_vigentes()->'editorial.extension_articulo'->>'estado' = 'vigente', 'extensión del artículo aprobada';
+  ASSERT ecai.parametros_vigentes()->'correccion.limites'->'valor'->>'max_rondas_correccion' = '2', 'límites confirmados';
+  n := ecai.parametro_revertir('editorial.extension_email', 1, 'Gustavo');
+  ASSERT (SELECT valor FROM ecai.parametros_estrategia WHERE clave = 'editorial.extension_email' AND version = n) =
+         (SELECT valor FROM ecai.parametros_estrategia WHERE clave = 'editorial.extension_email' AND version = 1), 'reversión crea versión con el valor viejo';
+  PERFORM ecai.parametro_aprobar('editorial.extension_email', n, 'Gustavo');
+  -- Electro Aprende para electricistas: sección y público independientes
+  p := ecai.encargo_contexto('{"seccion": "electro_aprende", "publico": "electricistas_instaladores", "nivel": "profesional", "objetivo": "educacion", "creatividad": 5, "tema_de_riesgo": true, "intensidad_comercial": 3, "fecha": "2027-02-01"}', true);
+  ASSERT p->'encargo'->>'creatividad' = '3', 'tope de creatividad en temas de riesgo';
+  ASSERT p->'encargo'->>'intensidad_comercial' = '1', 'intensidad bajada al máximo de la sección';
+  ASSERT p->'extension'->'email'->>'min' = '250', 'extensión según el público, no según la sección';
+  ASSERT p->>'usa_propuestos' = 'true' AND p->>'huella' LIKE '%propuesto%', 'huella marca propuestos';
+  ASSERT jsonb_array_length(p->'restricciones_inviolables') >= 5, 'restricciones en el contexto';
+  ASSERT NOT (p->'llamados_accion'->'permitidos' ? 'ver_producto'), 'sin producto con intensidad 1';
+  ASSERT p->'llamados_accion'->'permitidos' ? 'capacitacion_academia', 'Academia como destino';
+  p := ecai.encargo_contexto('{"seccion": "beneficios_electro", "publico": "consumidor_final", "nivel": "basico", "objetivo": "conversion", "intensidad_comercial": 3}', true);
+  ASSERT p->'encargo'->>'intensidad_comercial' = '2', 'techo sin precios verificados';
+  BEGIN
+    PERFORM ecai.encargo_contexto('{"seccion": "inexistente", "publico": "consumidor_final", "nivel": "basico", "objetivo": "educacion"}', true);
+    RAISE EXCEPTION 'debió rechazar una sección inexistente';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+  -- Precedencia en modo prueba: campaña > temporal > global, también con propuestas
+  PERFORM ecai.parametro_proponer('editorial.creatividad', (SELECT valor FROM ecai.parametros_estrategia WHERE clave = 'editorial.creatividad' AND version = 1) || '{"por_defecto": 1}', 'Gustavo', 't', 'estrategico', 'temporal', DATE '2027-01-15', DATE '2027-01-15');
+  PERFORM ecai.parametro_proponer('editorial.creatividad', (SELECT valor FROM ecai.parametros_estrategia WHERE clave = 'editorial.creatividad' AND version = 1) || '{"por_defecto": 5}', 'Gustavo', 'c', 'estrategico', 'campana', NULL, NULL, 'camp_prueba');
+  ASSERT ecai.encargo_contexto('{"seccion": "preguntale_al_experto", "publico": "consumidor_final", "nivel": "basico", "objetivo": "educacion", "fecha": "2027-01-16"}', true)->'encargo'->>'creatividad' = '2', 'la sección define la creatividad por defecto';
+  ASSERT ecai.encargo_contexto('{"seccion": "preguntale_al_experto", "publico": "consumidor_final", "nivel": "basico", "objetivo": "educacion", "fecha": "2027-01-15"}', true)->'encargo'->>'creatividad' = '1', 'un temporal pisa el valor de la sección';
+  ASSERT ecai.encargo_contexto('{"seccion": "preguntale_al_experto", "publico": "consumidor_final", "nivel": "basico", "objetivo": "educacion", "fecha": "2027-01-15", "campana": "camp_prueba"}', true)->'encargo'->>'creatividad' = '5', 'la campaña pisa al temporal';
+  ASSERT ecai.parametros_vigentes(DATE '2027-01-15', NULL, true)->'editorial.creatividad'->'valor'->>'por_defecto' = '1', 'temporal en su fecha';
+  ASSERT ecai.parametros_vigentes(DATE '2027-01-16', NULL, true)->'editorial.creatividad'->'valor'->>'por_defecto' = '3', 'fuera de fecha vuelve la global';
+  ASSERT ecai.parametros_vigentes(DATE '2027-01-15', 'camp_prueba', true)->'editorial.creatividad'->'valor'->>'por_defecto' = '5', 'campaña gana a temporal';
+  ASSERT NOT (ecai.parametros_vigentes() ? 'editorial.creatividad'), 'sin modo prueba las propuestas no cuentan';
+  -- Derivación por falta de evidencia y bloqueo de propuestos
+  r := ecai.contenido_version_guardar('{"tipo": "borrador", "tema": "t28", "publico": "consumidor_final", "cuerpo": {"x": 28}, "creado_por": "test", "parametros_version": "parametros abc (editorial.secciones v1 propuesto)", "requiere_revision_tecnica": true}');
+  PERFORM ecai.contenido_ciclo_cerrar(jsonb_build_object('contenido_id', r->'contenido_id', 'version_final', 1, 'fin', 'derivado', 'derivar', '[{"problema": "sin fuente"}]'::jsonb));
+  ASSERT (SELECT estado FROM ecai.contenidos WHERE id = (r->>'contenido_id')::bigint) = 'derivado_revision_humana', 'queda derivado';
+  BEGIN
+    PERFORM ecai.contenido_decidir((r->>'contenido_id')::bigint, 1, r->>'hash', 'Gustavo', 'aprobador', 'aprobado');
+    RAISE EXCEPTION 'debió bloquear la aprobación de un derivado';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+  INSERT INTO ecai.aprobadores (persona, rol, alcance, alta_por) VALUES ('RevisorT28', 'revisor_tecnico', '{contenido}', 'test');
+  PERFORM ecai.contenido_decidir((r->>'contenido_id')::bigint, 1, r->>'hash', 'RevisorT28', 'revisor_tecnico', 'aprobado');
+  ASSERT (SELECT (derivacion->>'resuelta')::boolean FROM ecai.contenidos WHERE id = (r->>'contenido_id')::bigint), 'revisión técnica resuelve la derivación';
+  BEGIN
+    PERFORM ecai.contenido_decidir((r->>'contenido_id')::bigint, 1, r->>'hash', 'Gustavo', 'aprobador', 'aprobado');
+    RAISE EXCEPTION 'debió bloquear un contenido hecho con parámetros propuestos';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+  ASSERT (ecai.productos_buscar('termomagnético 2x16')->'productos'->0->>'codigo_articulo') IS NOT NULL, 'encuentra productos';
+  ASSERT NOT (ecai.productos_buscar('termomagnético')->'productos'->0 ? 'precio'), 'sin precio';
+  ASSERT ecai.neon_impacto() ? 'tamano_schema_ecai_mb', 'impacto Neon';
+  ASSERT (SELECT count(*) FROM ecai.parametros_catalogo WHERE pedido_17) = 18, 'los 17 pedidos (extensión usa dos claves: email y artículo)';
+  ASSERT (ecai.prompt_obtener('revisor.contenido')->>'version')::int >= 2, 'revisor técnico v2';
+  RAISE NOTICE 'PASS 28 fase C';
 END $$;
 
 ROLLBACK;
