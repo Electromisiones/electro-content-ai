@@ -1,0 +1,418 @@
+{
+ "name": "ECAI · E3 · Contenidos v2 con corrección (prueba)",
+ "nodes": [
+  {
+   "name": "Ejecutar",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    0,
+    0
+   ],
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "cronExpression",
+       "expression": "0 0 1 1 *"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "Iniciar",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.5,
+   "position": [
+    200,
+    0
+   ],
+   "credentials": {
+    "postgres": {
+     "id": "78lXwy39TwF1Isz0",
+     "name": "Postgres ECAI"
+    }
+   },
+   "parameters": {
+    "operation": "executeQuery",
+    "query": "WITH p AS (SELECT ecai.parametros_vigentes(CURRENT_DATE, NULL, true) AS p) SELECT ecai.ejecucion_iniciar($1, $2, '{\"modo\": \"prueba\", \"no_enviar_ni_publicar\": true, \"contenidos\": [8, 9]}'::jsonb) AS e, p.p, ecai.parametros_huella(p.p) AS huella, ecai.presupuesto_estado(NULL) AS presupuesto, (SELECT cuerpo FROM ecai.contenido_versiones WHERE contenido_id = 7 ORDER BY version DESC LIMIT 1) AS dossier, (SELECT jsonb_agg(jsonb_build_object('contenido_id', c.id, 'publico', c.publico,   'base_revision', (SELECT jsonb_build_object('veredicto', r.veredicto, 'hallazgos', r.hallazgos) FROM ecai.contenido_revisiones r WHERE r.contenido_id = c.id AND r.version = 1 ORDER BY r.id DESC LIMIT 1),   'ultima', jsonb_build_object('version', u.version, 'cuerpo', u.cuerpo, 'creado_por', u.creado_por, 'hash', u.hash),   'rev_t', (SELECT to_jsonb(r) FROM ecai.contenido_revisiones r WHERE r.contenido_id = c.id AND r.version = u.version AND r.tipo = 'revision_tecnica' ORDER BY r.id DESC LIMIT 1),   'rev_e', (SELECT to_jsonb(r) FROM ecai.contenido_revisiones r WHERE r.contenido_id = c.id AND r.version = u.version AND r.tipo = 'revision_editorial' ORDER BY r.id DESC LIMIT 1),   'historial', (SELECT jsonb_agg(jsonb_build_object('version', r.version, 'tipo', r.tipo, 'veredicto', r.veredicto, 'puntaje', r.puntaje, 'ronda', r.detalle->'ronda') ORDER BY r.id) FROM ecai.contenido_revisiones r WHERE r.contenido_id = c.id AND r.version > 1),   'costo', (SELECT COALESCE(sum(costo_usd), 0) FROM ecai.contenido_versiones x WHERE x.contenido_id = c.id AND x.version > 1)         + (SELECT COALESCE(sum((r.detalle->>'costo_usd')::numeric), 0) FROM ecai.contenido_revisiones r WHERE r.contenido_id = c.id AND r.version > 1)) ORDER BY c.id)   FROM ecai.contenidos c JOIN LATERAL (SELECT * FROM ecai.contenido_versiones x WHERE x.contenido_id = c.id ORDER BY x.version DESC LIMIT 1) u ON true WHERE c.id IN (8, 9)) AS borradores FROM p",
+    "options": {
+     "queryReplacement": "={{ ['ECAI · E3 · Contenidos v2 con corrección', $execution.id] }}"
+    }
+   }
+  },
+  {
+   "name": "Preparar",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    400,
+    0
+   ],
+   "parameters": {
+    "jsCode": "const I = $('Iniciar').first().json; const E = I.e; const P = I.p;\nconst V = k => (P[k] || {}).valor;\nconst PAR = Object.fromEntries(Object.entries(P).map(([k, x]) => [k, x.estado === 'propuesto' ? { propuesto_sin_aprobar: true, valor: x.valor } : x.valor]));\nconst llamada = (clave, variables) => ({ ejecucion_id: E.ejecucion_id, workflow: 'ECAI · E3 · Contenidos v2 con corrección', componente: clave, prompt_clave: clave, respuesta_json: true, usar_temperatura: false, variables });\nconst palabras = s => String(s || '').replace(/[#*_>|\\[\\]()`-]/g, ' ').split(/\\s+/).filter(w => /[\\p{L}\\p{N}]/u.test(w)).length;\nconst costo = x => Number((x && x.consumo && x.consumo.costo_usd) || 0);\nconst decidir = (c, promE) => { const L = V('correccion.limites') || {}; const grav = L.corregir_si_gravedad || ['alta', 'media']; const motivos = [];\n  if (c.rev_t && (L.corregir_si_tecnica || []).includes(c.rev_t.veredicto)) motivos.push('técnica: ' + c.rev_t.veredicto);\n  const graves = [].concat((c.rev_t && c.rev_t.hallazgos) || [], (c.rev_e && c.rev_e.hallazgos) || []).filter(h => grav.includes(h.gravedad));\n  if (graves.length) motivos.push(graves.length + ' hallazgos de gravedad ' + grav.join('/'));\n  if (promE !== null && promE !== undefined && promE < Number(L.umbral_promedio_editorial || 4)) motivos.push('editorial ' + promE + ' < ' + L.umbral_promedio_editorial);\n  if (c.medicion && c.medicion.dentro_del_rango === false) motivos.push('extensión ' + c.medicion.palabras_email + ' fuera de rango');\n  const limR = c.ronda >= Number(L.max_rondas_correccion || 2); const limC = c.costo >= Number(L.max_usd_por_contenido || 0.4);\n  const corregir = motivos.length > 0 && !limR && !limC;\n  return { motivos, corregir, fin: corregir ? null : (motivos.length === 0 ? 'sin observaciones que corregir' : (limR ? 'límite de rondas' : 'límite de costo')) }; };\nif (I.presupuesto.bloqueado) throw new Error('Presupuesto bloqueado: ' + I.presupuesto.motivo);\nconst asig = (V('editorial.secciones_identidad') || {}).asignacion_prototipo || {};\nreturn I.borradores.map(b => {\n  const u = b.ultima; const ronda = u.version === 1 ? 0 : Number(((b.rev_t || b.rev_e || {}).detalle || {}).ronda ?? (String(u.creado_por).match(/ronda (\\d+)/) || [0, 0])[1]);\n  const c = { contenido_id: b.contenido_id, publico: b.publico, seccion: asig[b.publico] || null, ronda, costo: Number(b.costo || 0), version_final: u.version,\n    observaciones_previas: (b.base_revision && b.base_revision.hallazgos) || [], cuerpo: u.version === 1 ? null : u.cuerpo,\n    rev_t: b.rev_t ? { veredicto: b.rev_t.veredicto, puntaje: b.rev_t.puntaje, hallazgos: b.rev_t.hallazgos, resumen: b.rev_t.detalle.resumen } : null,\n    rev_e: b.rev_e ? { veredicto: b.rev_e.veredicto, puntajes: b.rev_e.detalle.puntajes, hallazgos: b.rev_e.hallazgos, resumen: b.rev_e.detalle.resumen } : null,\n    medicion: b.rev_e ? b.rev_e.detalle.medicion : null, historial: b.historial || [] };\n  if (u.version === 1) return { json: { ctx: c, corregir: true } };\n  if (!b.rev_t || !b.rev_e) { c.ronda = Math.max(0, c.ronda); return { json: { ctx: c, corregir: true, nota: 'versión sin revisiones: se rehace la ronda' } }; }\n  const d = decidir(c, b.rev_e.puntaje === null ? null : Number(b.rev_e.puntaje));\n  c.fin = d.fin; if (d.corregir) c.ronda += 1;\n  return { json: { ctx: c, corregir: d.corregir } };\n});"
+   }
+  },
+  {
+   "name": "Encargo",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    600,
+    0
+   ],
+   "parameters": {
+    "jsCode": "const I = $('Iniciar').first().json; const E = I.e; const P = I.p;\nconst V = k => (P[k] || {}).valor;\nconst PAR = Object.fromEntries(Object.entries(P).map(([k, x]) => [k, x.estado === 'propuesto' ? { propuesto_sin_aprobar: true, valor: x.valor } : x.valor]));\nconst llamada = (clave, variables) => ({ ejecucion_id: E.ejecucion_id, workflow: 'ECAI · E3 · Contenidos v2 con corrección', componente: clave, prompt_clave: clave, respuesta_json: true, usar_temperatura: false, variables });\nconst palabras = s => String(s || '').replace(/[#*_>|\\[\\]()`-]/g, ' ').split(/\\s+/).filter(w => /[\\p{L}\\p{N}]/u.test(w)).length;\nconst costo = x => Number((x && x.consumo && x.consumo.costo_usd) || 0);\nconst decidir = (c, promE) => { const L = V('correccion.limites') || {}; const grav = L.corregir_si_gravedad || ['alta', 'media']; const motivos = [];\n  if (c.rev_t && (L.corregir_si_tecnica || []).includes(c.rev_t.veredicto)) motivos.push('técnica: ' + c.rev_t.veredicto);\n  const graves = [].concat((c.rev_t && c.rev_t.hallazgos) || [], (c.rev_e && c.rev_e.hallazgos) || []).filter(h => grav.includes(h.gravedad));\n  if (graves.length) motivos.push(graves.length + ' hallazgos de gravedad ' + grav.join('/'));\n  if (promE !== null && promE !== undefined && promE < Number(L.umbral_promedio_editorial || 4)) motivos.push('editorial ' + promE + ' < ' + L.umbral_promedio_editorial);\n  if (c.medicion && c.medicion.dentro_del_rango === false) motivos.push('extensión ' + c.medicion.palabras_email + ' fuera de rango');\n  const limR = c.ronda >= Number(L.max_rondas_correccion || 2); const limC = c.costo >= Number(L.max_usd_por_contenido || 0.4);\n  const corregir = motivos.length > 0 && !limR && !limC;\n  return { motivos, corregir, fin: corregir ? null : (motivos.length === 0 ? 'sin observaciones que corregir' : (limR ? 'límite de rondas' : 'límite de costo')) }; };\nconst ident = V('editorial.secciones_identidad') || {};\nreturn $input.all().map(it => {\n  const c = it.json.ctx; const sec = JSON.stringify({ codigo: c.seccion, ...(ident[c.seccion] || {}) });\n  const call = c.ronda === 0\n    ? llamada('redactor.contenido', { publico: c.publico, seccion: sec, parametros: PAR, observaciones_previas: c.observaciones_previas, dossier: I.dossier })\n    : llamada('redactor.correccion', { publico: c.publico, seccion: sec, parametros: PAR, contenido: c.cuerpo, revision_tecnica: c.rev_t, revision_editorial: c.rev_e, dossier: I.dossier });\n  return { json: { ...call, ctx: c } };\n});"
+   }
+  },
+  {
+   "name": "Redactar",
+   "type": "n8n-nodes-base.executeWorkflow",
+   "typeVersion": 1.2,
+   "position": [
+    800,
+    0
+   ],
+   "parameters": {
+    "source": "database",
+    "workflowId": {
+     "__rl": true,
+     "value": "jvtqwd8FDcZbW7R4",
+     "mode": "id"
+    },
+    "mode": "each",
+    "options": {
+     "waitForSubWorkflow": true
+    }
+   }
+  },
+  {
+   "name": "Preparar versión",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1000,
+    0
+   ],
+   "parameters": {
+    "jsCode": "const I = $('Iniciar').first().json; const E = I.e; const P = I.p;\nconst V = k => (P[k] || {}).valor;\nconst PAR = Object.fromEntries(Object.entries(P).map(([k, x]) => [k, x.estado === 'propuesto' ? { propuesto_sin_aprobar: true, valor: x.valor } : x.valor]));\nconst llamada = (clave, variables) => ({ ejecucion_id: E.ejecucion_id, workflow: 'ECAI · E3 · Contenidos v2 con corrección', componente: clave, prompt_clave: clave, respuesta_json: true, usar_temperatura: false, variables });\nconst palabras = s => String(s || '').replace(/[#*_>|\\[\\]()`-]/g, ' ').split(/\\s+/).filter(w => /[\\p{L}\\p{N}]/u.test(w)).length;\nconst costo = x => Number((x && x.consumo && x.consumo.costo_usd) || 0);\nconst decidir = (c, promE) => { const L = V('correccion.limites') || {}; const grav = L.corregir_si_gravedad || ['alta', 'media']; const motivos = [];\n  if (c.rev_t && (L.corregir_si_tecnica || []).includes(c.rev_t.veredicto)) motivos.push('técnica: ' + c.rev_t.veredicto);\n  const graves = [].concat((c.rev_t && c.rev_t.hallazgos) || [], (c.rev_e && c.rev_e.hallazgos) || []).filter(h => grav.includes(h.gravedad));\n  if (graves.length) motivos.push(graves.length + ' hallazgos de gravedad ' + grav.join('/'));\n  if (promE !== null && promE !== undefined && promE < Number(L.umbral_promedio_editorial || 4)) motivos.push('editorial ' + promE + ' < ' + L.umbral_promedio_editorial);\n  if (c.medicion && c.medicion.dentro_del_rango === false) motivos.push('extensión ' + c.medicion.palabras_email + ' fuera de rango');\n  const limR = c.ronda >= Number(L.max_rondas_correccion || 2); const limC = c.costo >= Number(L.max_usd_por_contenido || 0.4);\n  const corregir = motivos.length > 0 && !limR && !limC;\n  return { motivos, corregir, fin: corregir ? null : (motivos.length === 0 ? 'sin observaciones que corregir' : (limR ? 'límite de rondas' : 'límite de costo')) }; };\nconst enc = $('Encargo').all();\nreturn $input.all().map((it, i) => {\n  const c = { ...enc[i].json.ctx }; const d = it.json.datos || {};\n  const ext = (V('editorial.extension_email') || {})[c.publico] || {};\n  const pe = palabras(d.email && d.email.cuerpo), pa = palabras(d.articulo && d.articulo.cuerpo);\n  c.medicion = { palabras_email: pe, rango_email: ext, dentro_del_rango: ext.min ? (pe >= ext.min && pe <= ext.max) : null, palabras_articulo: pa };\n  c.cuerpo = d; c.costo += costo(it.json);\n  const af = (d.afirmaciones || []).map(a => ({ afirmacion: a.afirmacion, fragmento_ids: (a.fragmento_ids || []).map(Number).filter(Number.isFinite) }));\n  const ids = [...new Set([].concat(...af.map(a => a.fragmento_ids)))];\n  return { json: { ctx: c, ids: '{' + ids.join(',') + '}', payload: { contenido_id: c.contenido_id, cuerpo: d, creado_por: c.ronda === 0 ? 'redactor v2' : 'redactor corrección ronda ' + c.ronda, modelo: it.json.modelo,\n    costo_usd: costo(it.json), ejecucion_id: E.ejecucion_id, parametros_version: I.huella + ' · ' + it.json.prompt.clave + ' v' + it.json.prompt.version, requiere_revision_tecnica: true, afirmaciones: af } } };\n});"
+   }
+  },
+  {
+   "name": "Guardar versión",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.5,
+   "position": [
+    1200,
+    0
+   ],
+   "credentials": {
+    "postgres": {
+     "id": "78lXwy39TwF1Isz0",
+     "name": "Postgres ECAI"
+    }
+   },
+   "parameters": {
+    "operation": "executeQuery",
+    "query": "SELECT ecai.contenido_version_guardar($1::jsonb) AS r, ecai.fragmentos_obtener($2::bigint[]) AS f",
+    "options": {
+     "queryReplacement": "={{ [JSON.stringify($json.payload), $json.ids] }}"
+    }
+   }
+  },
+  {
+   "name": "Encargos revisión",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1400,
+    0
+   ],
+   "parameters": {
+    "jsCode": "const I = $('Iniciar').first().json; const E = I.e; const P = I.p;\nconst V = k => (P[k] || {}).valor;\nconst PAR = Object.fromEntries(Object.entries(P).map(([k, x]) => [k, x.estado === 'propuesto' ? { propuesto_sin_aprobar: true, valor: x.valor } : x.valor]));\nconst llamada = (clave, variables) => ({ ejecucion_id: E.ejecucion_id, workflow: 'ECAI · E3 · Contenidos v2 con corrección', componente: clave, prompt_clave: clave, respuesta_json: true, usar_temperatura: false, variables });\nconst palabras = s => String(s || '').replace(/[#*_>|\\[\\]()`-]/g, ' ').split(/\\s+/).filter(w => /[\\p{L}\\p{N}]/u.test(w)).length;\nconst costo = x => Number((x && x.consumo && x.consumo.costo_usd) || 0);\nconst decidir = (c, promE) => { const L = V('correccion.limites') || {}; const grav = L.corregir_si_gravedad || ['alta', 'media']; const motivos = [];\n  if (c.rev_t && (L.corregir_si_tecnica || []).includes(c.rev_t.veredicto)) motivos.push('técnica: ' + c.rev_t.veredicto);\n  const graves = [].concat((c.rev_t && c.rev_t.hallazgos) || [], (c.rev_e && c.rev_e.hallazgos) || []).filter(h => grav.includes(h.gravedad));\n  if (graves.length) motivos.push(graves.length + ' hallazgos de gravedad ' + grav.join('/'));\n  if (promE !== null && promE !== undefined && promE < Number(L.umbral_promedio_editorial || 4)) motivos.push('editorial ' + promE + ' < ' + L.umbral_promedio_editorial);\n  if (c.medicion && c.medicion.dentro_del_rango === false) motivos.push('extensión ' + c.medicion.palabras_email + ' fuera de rango');\n  const limR = c.ronda >= Number(L.max_rondas_correccion || 2); const limC = c.costo >= Number(L.max_usd_por_contenido || 0.4);\n  const corregir = motivos.length > 0 && !limR && !limC;\n  return { motivos, corregir, fin: corregir ? null : (motivos.length === 0 ? 'sin observaciones que corregir' : (limR ? 'límite de rondas' : 'límite de costo')) }; };\nconst pv = $('Preparar versión').all(); const ident = V('editorial.secciones_identidad') || {}; const out = [];\n$input.all().forEach((it, i) => {\n  const c = pv[i].json.ctx; const sec = JSON.stringify({ codigo: c.seccion, ...(ident[c.seccion] || {}) });\n  out.push({ json: { ...llamada('revisor.contenido', { publico: c.publico, contenido: c.cuerpo, fragmentos: it.json.f }), meta: { k: i, tipo: 'revision_tecnica' } } });\n  out.push({ json: { ...llamada('revisor.editorial', { publico: c.publico, seccion: sec, parametros: PAR, medicion: c.medicion, contenido: c.cuerpo }), meta: { k: i, tipo: 'revision_editorial' } } });\n});\nreturn out;"
+   }
+  },
+  {
+   "name": "Revisar",
+   "type": "n8n-nodes-base.executeWorkflow",
+   "typeVersion": 1.2,
+   "position": [
+    1600,
+    0
+   ],
+   "parameters": {
+    "source": "database",
+    "workflowId": {
+     "__rl": true,
+     "value": "jvtqwd8FDcZbW7R4",
+     "mode": "id"
+    },
+    "mode": "each",
+    "options": {
+     "waitForSubWorkflow": true
+    }
+   }
+  },
+  {
+   "name": "Preparar revisiones",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1800,
+    0
+   ],
+   "parameters": {
+    "jsCode": "const I = $('Iniciar').first().json; const E = I.e; const P = I.p;\nconst V = k => (P[k] || {}).valor;\nconst PAR = Object.fromEntries(Object.entries(P).map(([k, x]) => [k, x.estado === 'propuesto' ? { propuesto_sin_aprobar: true, valor: x.valor } : x.valor]));\nconst llamada = (clave, variables) => ({ ejecucion_id: E.ejecucion_id, workflow: 'ECAI · E3 · Contenidos v2 con corrección', componente: clave, prompt_clave: clave, respuesta_json: true, usar_temperatura: false, variables });\nconst palabras = s => String(s || '').replace(/[#*_>|\\[\\]()`-]/g, ' ').split(/\\s+/).filter(w => /[\\p{L}\\p{N}]/u.test(w)).length;\nconst costo = x => Number((x && x.consumo && x.consumo.costo_usd) || 0);\nconst decidir = (c, promE) => { const L = V('correccion.limites') || {}; const grav = L.corregir_si_gravedad || ['alta', 'media']; const motivos = [];\n  if (c.rev_t && (L.corregir_si_tecnica || []).includes(c.rev_t.veredicto)) motivos.push('técnica: ' + c.rev_t.veredicto);\n  const graves = [].concat((c.rev_t && c.rev_t.hallazgos) || [], (c.rev_e && c.rev_e.hallazgos) || []).filter(h => grav.includes(h.gravedad));\n  if (graves.length) motivos.push(graves.length + ' hallazgos de gravedad ' + grav.join('/'));\n  if (promE !== null && promE !== undefined && promE < Number(L.umbral_promedio_editorial || 4)) motivos.push('editorial ' + promE + ' < ' + L.umbral_promedio_editorial);\n  if (c.medicion && c.medicion.dentro_del_rango === false) motivos.push('extensión ' + c.medicion.palabras_email + ' fuera de rango');\n  const limR = c.ronda >= Number(L.max_rondas_correccion || 2); const limC = c.costo >= Number(L.max_usd_por_contenido || 0.4);\n  const corregir = motivos.length > 0 && !limR && !limC;\n  return { motivos, corregir, fin: corregir ? null : (motivos.length === 0 ? 'sin observaciones que corregir' : (limR ? 'límite de rondas' : 'límite de costo')) }; };\nconst enc = $('Encargos revisión').all(); const gv = $('Guardar versión').all(); const pv = $('Preparar versión').all();\nreturn $input.all().map((it, j) => {\n  const m = enc[j].json.meta; const d = it.json.datos || {}; const r = gv[m.k].json.r; const c = pv[m.k].json.ctx;\n  const ps = d.puntajes ? Object.values(d.puntajes).map(Number).filter(Number.isFinite) : [];\n  const prom = ps.length ? ps.reduce((a, b) => a + b, 0) / ps.length : null;\n  return { json: { meta: m, datos: d, costo: costo(it.json), payload: { contenido_id: r.contenido_id, version: r.version, tipo: m.tipo, revisor: m.tipo === 'revision_tecnica' ? 'revisor_independiente' : 'revisor_editorial',\n    modelo: it.json.modelo, veredicto: d.veredicto, puntaje: m.tipo === 'revision_tecnica' ? d.puntaje : (prom === null ? null : Math.round(prom * 10) / 10), hallazgos: d.hallazgos || [], ejecucion_id: E.ejecucion_id,\n    afirmaciones_verificadas: m.tipo === 'revision_tecnica' ? (d.afirmaciones_verificadas || []) : [],\n    detalle: { ronda: c.ronda, resumen: d.resumen, puntajes: d.puntajes, fortalezas: d.fortalezas, medicion: c.medicion, apertura_con_situacion: d.apertura_con_situacion, email_distinto_del_articulo: d.email_distinto_del_articulo, extension_respetada: d.extension_respetada, recursos_visuales_utiles: d.recursos_visuales_utiles, costo_usd: costo(it.json) } } } };\n});"
+   }
+  },
+  {
+   "name": "Guardar revisiones",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.5,
+   "position": [
+    2000,
+    0
+   ],
+   "credentials": {
+    "postgres": {
+     "id": "78lXwy39TwF1Isz0",
+     "name": "Postgres ECAI"
+    }
+   },
+   "parameters": {
+    "operation": "executeQuery",
+    "query": "SELECT ecai.contenido_revision_guardar($1::jsonb) AS r",
+    "options": {
+     "queryReplacement": "={{ [JSON.stringify($json.payload)] }}"
+    }
+   }
+  },
+  {
+   "name": "Evaluar",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2200,
+    0
+   ],
+   "parameters": {
+    "jsCode": "const I = $('Iniciar').first().json; const E = I.e; const P = I.p;\nconst V = k => (P[k] || {}).valor;\nconst PAR = Object.fromEntries(Object.entries(P).map(([k, x]) => [k, x.estado === 'propuesto' ? { propuesto_sin_aprobar: true, valor: x.valor } : x.valor]));\nconst llamada = (clave, variables) => ({ ejecucion_id: E.ejecucion_id, workflow: 'ECAI · E3 · Contenidos v2 con corrección', componente: clave, prompt_clave: clave, respuesta_json: true, usar_temperatura: false, variables });\nconst palabras = s => String(s || '').replace(/[#*_>|\\[\\]()`-]/g, ' ').split(/\\s+/).filter(w => /[\\p{L}\\p{N}]/u.test(w)).length;\nconst costo = x => Number((x && x.consumo && x.consumo.costo_usd) || 0);\nconst decidir = (c, promE) => { const L = V('correccion.limites') || {}; const grav = L.corregir_si_gravedad || ['alta', 'media']; const motivos = [];\n  if (c.rev_t && (L.corregir_si_tecnica || []).includes(c.rev_t.veredicto)) motivos.push('técnica: ' + c.rev_t.veredicto);\n  const graves = [].concat((c.rev_t && c.rev_t.hallazgos) || [], (c.rev_e && c.rev_e.hallazgos) || []).filter(h => grav.includes(h.gravedad));\n  if (graves.length) motivos.push(graves.length + ' hallazgos de gravedad ' + grav.join('/'));\n  if (promE !== null && promE !== undefined && promE < Number(L.umbral_promedio_editorial || 4)) motivos.push('editorial ' + promE + ' < ' + L.umbral_promedio_editorial);\n  if (c.medicion && c.medicion.dentro_del_rango === false) motivos.push('extensión ' + c.medicion.palabras_email + ' fuera de rango');\n  const limR = c.ronda >= Number(L.max_rondas_correccion || 2); const limC = c.costo >= Number(L.max_usd_por_contenido || 0.4);\n  const corregir = motivos.length > 0 && !limR && !limC;\n  return { motivos, corregir, fin: corregir ? null : (motivos.length === 0 ? 'sin observaciones que corregir' : (limR ? 'límite de rondas' : 'límite de costo')) }; };\nconst pv = $('Preparar versión').all(); const gv = $('Guardar versión').all(); const pr = $('Preparar revisiones').all();\nreturn pv.map((x, i) => {\n  const c = { ...x.json.ctx }; const rs = pr.filter(p => p.json.meta.k === i);\n  const t = (rs.find(p => p.json.meta.tipo === 'revision_tecnica') || { json: {} }).json; const e = (rs.find(p => p.json.meta.tipo === 'revision_editorial') || { json: {} }).json;\n  c.costo += Number(t.costo || 0) + Number(e.costo || 0); c.rev_t = t.datos || null; c.rev_e = e.datos || null;\n  const v = gv[i].json.r; const promE = e.payload ? e.payload.puntaje : null; const d = decidir(c, promE);\n  c.historial = (c.historial || []).concat([{ ronda: c.ronda, version: v.version, tecnica: c.rev_t && c.rev_t.veredicto, editorial: c.rev_e && c.rev_e.veredicto, promedio_editorial: promE, motivos: d.motivos, costo_acumulado: Math.round(c.costo * 10000) / 10000 }]);\n  c.fin = d.fin; c.version_final = v.version; if (d.corregir) c.ronda += 1;\n  return { json: { ctx: c, corregir: d.corregir } };\n});"
+   }
+  },
+  {
+   "name": "¿Corregir?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    2400,
+    0
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "combinator": "and",
+     "conditions": [
+      {
+       "id": "k1",
+       "leftValue": "={{ $json.corregir }}",
+       "rightValue": true,
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ]
+    },
+    "looseTypeValidation": true,
+    "options": {}
+   }
+  },
+  {
+   "name": "Cerrar",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.5,
+   "position": [
+    2600,
+    150
+   ],
+   "credentials": {
+    "postgres": {
+     "id": "78lXwy39TwF1Isz0",
+     "name": "Postgres ECAI"
+    }
+   },
+   "parameters": {
+    "operation": "executeQuery",
+    "query": "SELECT ecai.ejecucion_cerrar($1::uuid, $2::jsonb) AS fin",
+    "options": {
+     "queryReplacement": "={{ [$('Iniciar').first().json.e.ejecucion_id, JSON.stringify({ ['contenido_' + $json.ctx.contenido_id]: { version_final: $json.ctx.version_final, fin: $json.ctx.fin, costo_usd: $json.ctx.costo, historial: $json.ctx.historial } })] }}"
+    }
+   }
+  }
+ ],
+ "connections": {
+  "Ejecutar": {
+   "main": [
+    [
+     {
+      "node": "Iniciar",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Iniciar": {
+   "main": [
+    [
+     {
+      "node": "Preparar",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Preparar": {
+   "main": [
+    [
+     {
+      "node": "¿Corregir?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Encargo": {
+   "main": [
+    [
+     {
+      "node": "Redactar",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Redactar": {
+   "main": [
+    [
+     {
+      "node": "Preparar versión",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Preparar versión": {
+   "main": [
+    [
+     {
+      "node": "Guardar versión",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Guardar versión": {
+   "main": [
+    [
+     {
+      "node": "Encargos revisión",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Encargos revisión": {
+   "main": [
+    [
+     {
+      "node": "Revisar",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Revisar": {
+   "main": [
+    [
+     {
+      "node": "Preparar revisiones",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Preparar revisiones": {
+   "main": [
+    [
+     {
+      "node": "Guardar revisiones",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Guardar revisiones": {
+   "main": [
+    [
+     {
+      "node": "Evaluar",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Evaluar": {
+   "main": [
+    [
+     {
+      "node": "¿Corregir?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "¿Corregir?": {
+   "main": [
+    [
+     {
+      "node": "Encargo",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Cerrar",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1",
+  "timezone": "America/Argentina/Buenos_Aires",
+  "callerPolicy": "workflowsFromSameOwner",
+  "errorWorkflow": "CMl1kUuUPqN0BQXU",
+  "executionTimeout": 2400
+ }
+}

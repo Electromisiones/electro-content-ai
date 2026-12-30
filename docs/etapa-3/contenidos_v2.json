@@ -1,0 +1,740 @@
+[
+ {
+  "contenido_id": "8",
+  "version": 4,
+  "cuerpo": {
+   "email": {
+    "asunto": "¿Saltó la térmica o el diferencial?",
+    "cuerpo": "Estás en casa y de repente se corta la luz. Escuchaste que «saltó la térmica», pero también te hablaron del diferencial. ¿Son dos nombres para lo mismo?\n\nNo. Son dos protecciones que cumplen funciones diferentes.\n\nLa **térmica** protege al circuito frente a sobrecargas y cortocircuitos. El **diferencial**, en cambio, detecta un desequilibrio de corriente que puede aparecer, por ejemplo, cuando hay una fuga.\n\nLa diferencia importa: no conviene suponer que una protección reemplaza automáticamente a la otra. También existen equipos que reúnen ambas funciones, pero no todos lo hacen.\n\nSi el diferencial dispara, eso no alcanza para saber exactamente qué pasó. Si los disparos se repiten, consultá a un electricista matriculado para que revise la instalación. También consultalo si sentís una descarga, aunque el diferencial no haya disparado.\n\nEn el artículo te contamos cómo se complementan estas protecciones, qué comprueba el botón de prueba del diferencial y por qué no alcanza con mirar una sola parte de la instalación.\n\n**Electro Aprende**\nElectro Misiones",
+    "preheader": "Cumplen funciones diferentes. Te contamos cuál es la diferencia.",
+    "llamado_a_la_accion": "Leé el artículo: qué hace cada protección y cuándo pedir una revisión.",
+    "asuntos_alternativos": [
+     "Dos protecciones que no hacen lo mismo",
+     "Lo que cada interruptor puede decirte"
+    ]
+   },
+   "fuentes": [
+    {
+     "url": "https://assets.new.siemens.com/siemens/assets/api/uuid:5a87eaa4-16cc-4776-b209-9382e50a2f11/manual-del-instalador-2020-sentron-13.pdf",
+     "editor": "Siemens",
+     "titulo": "Manual del instalador 2020: SENTRON"
+    },
+    {
+     "url": "https://new.abb.com/docs/librariesprovider78/default-document-library/solucion-diferencial-y-residual-para-fallas-a-tierra-y-para-las-personas.pdf?sfvrsn=21a19808_2",
+     "editor": "ABB",
+     "titulo": "Solución diferencial y residual para fallas a tierra y para las personas"
+    },
+    {
+     "url": "https://library.e.abb.com/public/c19962ebb95b8d9cc125791a00395bc8/1TXA007102G0701_CT3_.pdf",
+     "editor": "ABB",
+     "titulo": "Documentación técnica sobre protección diferencial"
+    },
+    {
+     "url": "https://www.se.com/es/es/faqs/FAQ000262703/",
+     "editor": "Schneider Electric España",
+     "titulo": "Consulta técnica sobre interruptores termomagnéticos"
+    },
+    {
+     "url": "https://blogespanol.se.com/hogares/2026/07/02/que-es-un-interruptor-diferencial/",
+     "editor": "Schneider Electric",
+     "titulo": "¿Qué es un interruptor diferencial?"
+    },
+    {
+     "url": "https://blogespanol.se.com/infraestructuras-y-redes-electricas/gestion-de-infraestructuras/2019/05/08/la-receta-para-el-cuadro-electrico-mas-seguro/",
+     "editor": "Schneider Electric",
+     "titulo": "La receta para el cuadro eléctrico más seguro"
+    }
+   ],
+   "publico": "consumidor final",
+   "seccion": "electro_aprende",
+   "articulo": {
+    "bajada": "Si se corta la luz en casa, conocer la diferencia ayuda a entender qué puede estar pasando, sin convertir el disparo en un diagnóstico.",
+    "cuerpo": "# Térmica y diferencial: dos protecciones, dos funciones\n\nSe corta la luz y aparece la pregunta: ¿saltó la térmica o el diferencial? Es fácil confundir sus funciones porque ambos son interruptores de protección. Pero no responden al mismo problema.\n\nLa idea para recordar es sencilla: **la térmica y el diferencial detectan situaciones distintas**. Por eso, saber que uno está instalado no alcanza para asumir que cumple la función del otro.\n\n## La térmica: sobrecargas y cortocircuitos\n\nEl interruptor termomagnético, al que solemos llamar «térmica», protege al circuito frente a sobrecargas y cortocircuitos. Tiene dos mecanismos: uno térmico, que responde a las sobrecargas, y otro magnético, que responde a los cortocircuitos.\n\nEn ambos casos, su función es proteger al circuito. No es la misma tarea que cumple el diferencial, que responde a un desequilibrio de corriente. Por eso, para entender qué protección tenés, importa distinguir las dos funciones.\n\n## El diferencial: una diferencia entre ida y vuelta\n\nEn un circuito monofásico, el diferencial compara la corriente que sale por un conductor con la que vuelve por otro. Si parte de esa corriente se desvía y el desequilibrio alcanza el nivel al que actúa el dispositivo, interrumpe el circuito.\n\nPodés imaginarlo como una comparación entre lo que sale y lo que vuelve. Una fuga a tierra puede producir esa diferencia. Pero que el diferencial haya disparado no señala por sí solo dónde está el problema ni cuál es su causa.\n\nPor ejemplo, los disparos repetidos pueden estar asociados a una falla de aislación de la instalación o a una fuga en un equipo conectado. Si ocurre, pedile a un electricista matriculado que haga la revisión, en lugar de dar por hecho que el dispositivo está roto.\n\n## ¿Uno reemplaza al otro?\n\nUn diferencial puro, es decir, un equipo que no integra protección termomagnética, no incluye protección contra sobrecargas ni cortocircuitos. Por eso no conviene pensar que, por tener diferencial, la función de la térmica ya está cubierta.\n\nTambién existen dispositivos combinados, que reúnen la protección diferencial y la termomagnética en un mismo equipo. La diferencia está en las funciones que efectivamente incorpora cada dispositivo, no en dar por supuesto que todos hacen lo mismo.\n\nSi no sabés qué protección tenés en casa o querés evaluar si la instalación cuenta con las protecciones adecuadas, consultá a un electricista matriculado.\n\n## Diferencial y puesta a tierra\n\nEl diferencial complementa la puesta a tierra: no la reemplaza. Tenerlo instalado tampoco garantiza que una persona nunca sienta una descarga, ya que puede haber corriente perceptible sin que se alcance el nivel de disparo.\n\nSi sentís una descarga, consultá a un electricista matriculado, aunque el diferencial no haya disparado. No intentes reproducir la situación para comprobarlo.\n\n## ¿Qué comprueba el botón de prueba?\n\nEl botón de prueba simula una fuga para comprobar que actúa el mecanismo de disparo del diferencial. Es una comprobación del dispositivo, no una revisión completa de la instalación.\n\nSi el diferencial no dispara al accionar ese botón, consultá a un electricista matriculado. Si querés conocer el estado de la instalación, pedí una revisión profesional en lugar de sacar conclusiones a partir de una sola comprobación.\n\n**Electro Aprende | Electro Misiones**",
+    "titulo": "Térmica y diferencial: dos protecciones, dos funciones"
+   },
+   "afirmaciones": [
+    {
+     "afirmacion": "La térmica protege al circuito contra sobrecargas y cortocircuitos mediante mecanismos térmico y magnético, respectivamente.",
+     "fragmento_ids": [
+      28,
+      130
+     ]
+    },
+    {
+     "afirmacion": "En un circuito monofásico, el diferencial compara la corriente de fase con la de retorno por el neutro e interrumpe el circuito si el desequilibrio alcanza su nivel de actuación.",
+     "fragmento_ids": [
+      1,
+      3,
+      137
+     ]
+    },
+    {
+     "afirmacion": "Una fuga a tierra puede producir un desequilibrio de corriente detectable por el diferencial.",
+     "fragmento_ids": [
+      1,
+      3,
+      137
+     ]
+    },
+    {
+     "afirmacion": "Un diferencial puro no incluye protección contra sobrecargas ni cortocircuitos; un dispositivo combinado integra las funciones diferencial y termomagnética.",
+     "fragmento_ids": [
+      6,
+      88
+     ]
+    },
+    {
+     "afirmacion": "Los disparos repetidos del diferencial pueden estar asociados a una falla de aislación o a una fuga en un equipo; el disparo por sí solo no identifica la causa.",
+     "fragmento_ids": [
+      8,
+      96,
+      254
+     ]
+    },
+    {
+     "afirmacion": "La protección diferencial complementa la puesta a tierra y no la reemplaza.",
+     "fragmento_ids": [
+      85,
+      256
+     ]
+    },
+    {
+     "afirmacion": "Una persona puede sentir una descarga aunque haya un diferencial instalado, porque la corriente puede ser perceptible sin alcanzar el nivel de disparo.",
+     "fragmento_ids": [
+      255
+     ]
+    },
+    {
+     "afirmacion": "El botón de prueba simula una fuga para comprobar que actúa el mecanismo de disparo del diferencial.",
+     "fragmento_ids": [
+      8,
+      243
+     ]
+    },
+    {
+     "afirmacion": "La comprobación del mecanismo de disparo no equivale a una revisión completa de la instalación.",
+     "fragmento_ids": [
+      8,
+      243,
+      254
+     ]
+    }
+   ],
+   "idea_central": "La térmica y el diferencial cumplen funciones distintas: una protección no reemplaza automáticamente a la otra.",
+   "recursos_visuales": [
+    {
+     "tipo": "ilustración",
+     "objetivo": "Presentar de un vistazo la diferencia central.",
+     "ubicacion": "email",
+     "descripcion": "Dos interruptores representados de forma genérica: uno acompañado por el texto «térmica: sobrecarga o cortocircuito» y otro por «diferencial: desequilibrio de corriente». Sin marcas ni indicaciones para accionarlos."
+    },
+    {
+     "tipo": "tabla comparativa",
+     "objetivo": "Mostrar qué funciones son distintas y cuáles reúne un equipo combinado.",
+     "ubicacion": "articulo",
+     "descripcion": "Comparación entre térmica, diferencial puro y equipo combinado, con filas que indiquen si cada uno incorpora protección frente a sobrecargas y cortocircuitos y detección diferencial."
+    },
+    {
+     "tipo": "esquema",
+     "objetivo": "Ayudar a visualizar el desequilibrio que detecta un diferencial.",
+     "ubicacion": "articulo",
+     "descripcion": "Dibujo conceptual de una corriente de ida y una de vuelta, con una flecha que representa una posible fuga a tierra. No representa una instalación real ni incluye instrucciones de conexión."
+    }
+   ],
+   "objetivo_editorial": "Entender qué función cumplen la térmica y el diferencial, y cuándo consultar a un electricista matriculado.",
+   "motivo_revision_tecnica": "El contenido aborda seguridad eléctrica y requiere revisión por una persona responsable antes de publicar. Debe confirmarse también el alcance de la prueba del diferencial. Como no hay responsable de revisión técnica asignado, el material puede desarrollarse y probarse, pero no publicarse.",
+   "observaciones_atendidas": [
+    {
+     "observacion": "Faltaba orientar al lector si siente una descarga y el diferencial no dispara.",
+     "como_se_resolvio": "Se agregó en el email y en el artículo la recomendación de consultar a un electricista matriculado, aunque el diferencial no haya disparado. El artículo aclara que no se debe reproducir la situación."
+    },
+    {
+     "observacion": "No había respaldo para afirmar que la térmica y el diferencial suelen estar cerca o se parecen.",
+     "como_se_resolvio": "Se eliminó la generalización sobre ubicación y apariencia del email."
+    },
+    {
+     "observacion": "La cautela sobre el alcance diagnóstico de un disparo se aplicaba en el email a ambos dispositivos, pero las referencias aportadas corresponden al diferencial.",
+     "como_se_resolvio": "Se limitó la afirmación al disparo del diferencial."
+    },
+    {
+     "observacion": "El email introducía «diferencial puro» sin explicar el término.",
+     "como_se_resolvio": "Se dejó en el email la idea de que una protección no reemplaza automáticamente a la otra. La distinción entre diferencial puro y equipo combinado quedó para el artículo y la tabla."
+    },
+    {
+     "observacion": "La imagen del circuito que «tiene un trabajo que hacer» era abstracta y repetía información.",
+     "como_se_resolvio": "Se quitó la imagen y se conservó la explicación respaldada de las funciones térmica y magnética, sin agregar un ejemplo de sobrecarga no documentado."
+    },
+    {
+     "observacion": "La orientación sobre disparos repetidos aparecía dos veces en el artículo.",
+     "como_se_resolvio": "Se concentró esa recomendación en la sección sobre el diferencial y se dejó junto al botón de prueba la orientación específica para cuando no dispara."
+    },
+    {
+     "observacion": "No se contó con una referencia directa confirmada para afirmar que el botón de prueba no verifica la puesta a tierra.",
+     "como_se_resolvio": "Se mantuvo la descripción de lo que comprueba el botón y la aclaración de que no equivale a una revisión completa, sin agregar ese límite específico."
+    },
+    {
+     "observacion": "Faltaba orientar al lector si el diferencial no dispara al accionar el botón de prueba.",
+     "como_se_resolvio": "Se mantuvo la recomendación de consultar a un electricista matriculado, sin indicar maniobras de diagnóstico."
+    }
+   ],
+   "requiere_revision_tecnica": true
+  },
+  "revs": [
+   {
+    "ver": "requiere_cambios",
+    "tipo": "revision_tecnica",
+    "resumen": "Gustavo, la distinción entre térmica, diferencial puro y equipo combinado está respaldada y es clara para consumidor final.\nEl cambio prioritario es distinguir la respuesta ante una descarga de la consulta por disparos repetidos y trasladar al email la advertencia de no reproducirla.\nAcotá la explicación del botón a los equipos que lo tienen y aclar á que, si no hay disparo, el funcionamiento no quedó verificado.\nNo publiques hasta que una persona responsable valide técnicamente ambas piezas.",
+    "hallazgos": [
+     {
+      "tipo": "riesgo_seguridad",
+      "gravedad": "alta",
+      "problema": "En el email, la descarga queda presentada como otro motivo de consulta junto con los disparos repetidos, sin distinguir la urgencia. Tampoco aparece la advertencia de no reproducir la situación, que sí está en el artículo.",
+      "sugerencia": "Diferenciá la respuesta ante una descarga de la consulta por disparos repetidos. Llevá al email la advertencia de no reproducir la situación y validá con la persona responsable de la revisión técnica qué orientación inmediata corresponde dar en ambas piezas.",
+      "texto_original": "También consultalo si sentís una descarga, aunque el diferencial no haya disparado."
+     },
+     {
+      "tipo": "riesgo_seguridad",
+      "gravedad": "media",
+      "problema": "La derivación profesional es prudente, pero falta aclarar qué significa ese resultado para el lector: la prueba no confirmó el funcionamiento del mecanismo. Tampoco alcanza para diagnosticar por qué no disparó.",
+      "sugerencia": "Explicitá que, si no dispara, el funcionamiento no queda verificado. Mantené la derivación profesional sin indicar maniobras de diagnóstico ni atribuirle una causa al resultado.",
+      "texto_original": "Si el diferencial no dispara al accionar ese botón, consultá a un electricista matriculado."
+     },
+     {
+      "tipo": "fuente_no_respalda",
+      "gravedad": "baja",
+      "problema": "La función del botón está respaldada, pero el apartado da por sentada su presencia. El fragmento 8 dice que lo incorpora la mayoría de los dispositivos; el 243 describe los equipos del manual de Siemens.",
+      "sugerencia": "Acotá la explicación a los modelos que incorporan botón de prueba.",
+      "texto_original": "El botón de prueba simula una fuga para comprobar que actúa el mecanismo de disparo del diferencial."
+     }
+    ],
+    "fortalezas": null
+   },
+   {
+    "ver": "listo_para_revision_humana",
+    "tipo": "revision_editorial",
+    "resumen": "Gustavo, la pieza cumple el objetivo de Electro Aprende: parte de una duda de todos los días y deja una distinción útil sin alarmar.\nEl email funciona como entrada y el artículo amplía con temas que justifican seguir leyendo. Los ajustes de preheader y lenguaje son menores.\nEstá listo para revisión humana desde lo editorial. Como trata seguridad eléctrica, no se puede publicar hasta que una persona responsable complete la revisión técnica.",
+    "hallazgos": [
+     {
+      "tipo": "interes",
+      "gravedad": "baja",
+      "problema": "El preheader dice dos veces casi lo mismo y no suma un motivo concreto para abrir el email.",
+      "sugerencia": "Usá el preheader para anticipar qué puede entender el lector cuando salta una protección, sin prometerle un diagnóstico.",
+      "texto_original": "Cumplen funciones diferentes. Te contamos cuál es la diferencia."
+     },
+     {
+      "tipo": "publico",
+      "gravedad": "baja",
+      "problema": "La explicación más intuitiva, la comparación entre ida y vuelta, queda detrás de dos términos técnicos que el lector no necesita entender de entrada.",
+      "sugerencia": "Presentá primero la imagen de ida y vuelta y dejá la precisión sobre el circuito monofásico como contexto.",
+      "texto_original": "En un circuito monofásico, el diferencial compara la corriente que sale por un conductor con la que vuelve por otro."
+     },
+     {
+      "tipo": "claridad",
+      "gravedad": "baja",
+      "problema": "El cierre del apartado sobre la térmica repite la idea ya establecida en la apertura y demora el paso al diferencial.",
+      "sugerencia": "Recortá esa reiteración y reservá la explicación sobre cómo se complementan para el apartado dedicado a esa pregunta.",
+      "texto_original": "Por eso, para entender qué protección tenés, importa distinguir las dos funciones."
+     }
+    ],
+    "fortalezas": [
+     "El asunto y la apertura parten de una duda cotidiana y llegan rápido a una idea que el lector se puede llevar: las dos protecciones no hacen lo mismo.",
+     "El email deja una idea clara y ofrece un motivo para seguir leyendo: el artículo amplía con el botón de prueba, la puesta a tierra y los equipos combinados.",
+     "La tabla comparativa y el esquema de ida y vuelta cumplen funciones distintas: uno ordena la comparación y el otro vuelve visible un concepto abstracto.",
+     "La voz tranquila, la orientación práctica y la firma de Electro Aprende construyen confianza sin vender.",
+     "El email tiene 163 palabras y respeta el rango vigente. El artículo tiene 520 y queda dentro del rango propuesto, todavía no aprobado."
+    ]
+   }
+  ]
+ },
+ {
+  "contenido_id": "8",
+  "version": 5,
+  "cuerpo": {
+   "email": {
+    "asunto": "¿Saltó la térmica o el diferencial?",
+    "cuerpo": "Estás en casa y de repente se corta la luz. Escuchaste que «saltó la térmica», pero también te hablaron del diferencial. ¿Son dos nombres para lo mismo?\n\nNo. Son dos protecciones que cumplen funciones diferentes.\n\nLa **térmica** protege al circuito frente a sobrecargas y cortocircuitos. El **diferencial**, en cambio, detecta un desequilibrio de corriente que puede aparecer, por ejemplo, cuando hay una fuga.\n\nLa diferencia importa: no conviene suponer que una protección reemplaza automáticamente a la otra. También existen equipos que reúnen ambas funciones, pero no todos lo hacen.\n\nSi el diferencial dispara, eso no alcanza para saber exactamente qué pasó. Si los disparos se repiten, consultá a un electricista matriculado para que revise la instalación.\n\n**Si sentís una descarga**, no reproduzcas la situación y pedí con urgencia la revisión de un electricista matriculado, aunque el diferencial no haya disparado.\n\nEn el artículo te contamos cómo se complementan estas protecciones, qué comprueba el botón de prueba de los diferenciales que lo tienen y por qué no alcanza con mirar una sola parte de la instalación.\n\n**Electro Aprende**  \nElectro Misiones",
+    "preheader": "Conocé qué detecta cada protección y por qué un disparo no explica toda la causa.",
+    "llamado_a_la_accion": "Leé el artículo: qué hace cada protección y cuándo pedir una revisión.",
+    "asuntos_alternativos": [
+     "Dos protecciones que no hacen lo mismo",
+     "Térmica y diferencial: ¿cuál es la diferencia?"
+    ]
+   },
+   "fuentes": [
+    {
+     "url": "https://assets.new.siemens.com/siemens/assets/api/uuid:5a87eaa4-16cc-4776-b209-9382e50a2f11/manual-del-instalador-2020-sentron-13.pdf",
+     "editor": "Siemens",
+     "titulo": "Manual del instalador 2020: SENTRON"
+    },
+    {
+     "url": "https://new.abb.com/docs/librariesprovider78/default-document-library/solucion-diferencial-y-residual-para-fallas-a-tierra-y-para-las-personas.pdf?sfvrsn=21a19808_2",
+     "editor": "ABB",
+     "titulo": "Solución diferencial y residual para fallas a tierra y para las personas"
+    },
+    {
+     "url": "https://library.e.abb.com/public/c19962ebb95b8d9cc125791a00395bc8/1TXA007102G0701_CT3_.pdf",
+     "editor": "ABB",
+     "titulo": "Documentación técnica sobre protección diferencial"
+    },
+    {
+     "url": "https://www.se.com/es/es/faqs/FAQ000262703/",
+     "editor": "Schneider Electric España",
+     "titulo": "Consulta técnica sobre interruptores termomagnéticos"
+    },
+    {
+     "url": "https://blogespanol.se.com/hogares/2026/07/02/que-es-un-interruptor-diferencial/",
+     "editor": "Schneider Electric",
+     "titulo": "¿Qué es un interruptor diferencial?"
+    },
+    {
+     "url": "https://blogespanol.se.com/infraestructuras-y-redes-electricas/gestion-de-infraestructuras/2019/05/08/la-receta-para-el-cuadro-electrico-mas-seguro/",
+     "editor": "Schneider Electric",
+     "titulo": "La receta para el cuadro eléctrico más seguro"
+    }
+   ],
+   "publico": "consumidor final",
+   "seccion": "electro_aprende",
+   "articulo": {
+    "bajada": "Si se corta la luz en casa, conocer la diferencia ayuda a entender qué puede estar pasando, sin convertir el disparo en un diagnóstico.",
+    "cuerpo": "# Térmica y diferencial: dos protecciones, dos funciones\n\nSe corta la luz y aparece la pregunta: ¿saltó la térmica o el diferencial? Es fácil confundir sus funciones porque ambos son interruptores de protección. Pero no responden al mismo problema.\n\nLa idea para recordar es sencilla: **la térmica y el diferencial detectan situaciones distintas**. Por eso, saber que uno está instalado no alcanza para asumir que cumple la función del otro.\n\n## La térmica: sobrecargas y cortocircuitos\n\nEl interruptor termomagnético, al que solemos llamar «térmica», protege al circuito frente a sobrecargas y cortocircuitos. Tiene dos mecanismos: uno térmico, que responde a las sobrecargas, y otro magnético, que responde a los cortocircuitos.\n\nSu función es proteger al circuito frente a esas situaciones. El diferencial, en cambio, responde a un desequilibrio de corriente.\n\n## El diferencial: una diferencia entre ida y vuelta\n\nPodés imaginar al diferencial como una protección que compara la corriente que sale con la que vuelve. En un circuito monofásico, compara la corriente que sale por un conductor con la que vuelve por otro.\n\nSi parte de esa corriente se desvía y el desequilibrio alcanza el nivel al que actúa el dispositivo, el diferencial interrumpe el circuito. Una fuga a tierra puede producir esa diferencia. Pero que el diferencial haya disparado no señala por sí solo dónde está el problema ni cuál es su causa.\n\nPor ejemplo, los disparos repetidos pueden estar asociados a una falla de aislación de la instalación o a una fuga en un equipo conectado. Si ocurre, pedile a un electricista matriculado que haga la revisión, en lugar de dar por hecho que el dispositivo está roto.\n\n## ¿Uno reemplaza al otro?\n\nUn diferencial puro, es decir, un equipo que no integra protección termomagnética, no incluye protección contra sobrecargas ni cortocircuitos. Por eso no conviene pensar que, por tener diferencial, la función de la térmica ya está cubierta.\n\nTambién existen dispositivos combinados, que reúnen la protección diferencial y la termomagnética en un mismo equipo. La diferencia está en las funciones que efectivamente incorpora cada dispositivo, no en dar por supuesto que todos hacen lo mismo.\n\nSi no sabés qué protección tenés en casa o querés evaluar si la instalación cuenta con las protecciones adecuadas, consultá a un electricista matriculado.\n\n## Diferencial y puesta a tierra\n\nEl diferencial complementa la puesta a tierra: no la reemplaza. Tenerlo instalado tampoco garantiza que una persona nunca sienta una descarga, ya que puede haber corriente perceptible sin que se alcance el nivel de disparo.\n\n**Si sentís una descarga**, no reproduzcas la situación y pedí con urgencia la revisión de un electricista matriculado, aunque el diferencial no haya disparado.\n\n## ¿Qué comprueba el botón de prueba?\n\nEn los diferenciales que lo incorporan, el botón de prueba simula una fuga para comprobar que actúa el mecanismo de disparo. Es una comprobación del dispositivo, no una revisión completa de la instalación.\n\nSi el diferencial no dispara al accionar ese botón, el funcionamiento del mecanismo no quedó verificado. Ese resultado, por sí solo, tampoco identifica la causa: consultá a un electricista matriculado.\n\nSi querés conocer el estado de la instalación, pedí una revisión profesional en lugar de sacar conclusiones a partir de una sola comprobación.\n\n**Electro Aprende | Electro Misiones**",
+    "titulo": "Térmica y diferencial: dos protecciones, dos funciones"
+   },
+   "afirmaciones": [
+    {
+     "afirmacion": "La térmica protege al circuito contra sobrecargas y cortocircuitos mediante mecanismos térmico y magnético, respectivamente.",
+     "fragmento_ids": [
+      28,
+      130
+     ]
+    },
+    {
+     "afirmacion": "En un circuito monofásico, el diferencial compara la corriente de fase con la de retorno por el neutro e interrumpe el circuito si el desequilibrio alcanza su nivel de actuación.",
+     "fragmento_ids": [
+      1,
+      3,
+      137
+     ]
+    },
+    {
+     "afirmacion": "Una fuga a tierra puede producir un desequilibrio de corriente detectable por el diferencial.",
+     "fragmento_ids": [
+      1,
+      3,
+      137
+     ]
+    },
+    {
+     "afirmacion": "Un diferencial puro no incluye protección contra sobrecargas ni cortocircuitos; un dispositivo combinado integra las funciones diferencial y termomagnética.",
+     "fragmento_ids": [
+      6,
+      88
+     ]
+    },
+    {
+     "afirmacion": "Los disparos repetidos del diferencial pueden estar asociados a una falla de aislación o a una fuga en un equipo; el disparo por sí solo no identifica la causa.",
+     "fragmento_ids": [
+      8,
+      96,
+      254
+     ]
+    },
+    {
+     "afirmacion": "La protección diferencial complementa la puesta a tierra y no la reemplaza.",
+     "fragmento_ids": [
+      85,
+      256
+     ]
+    },
+    {
+     "afirmacion": "Una persona puede sentir una descarga aunque haya un diferencial instalado, porque la corriente puede ser perceptible sin alcanzar el nivel de disparo.",
+     "fragmento_ids": [
+      255
+     ]
+    },
+    {
+     "afirmacion": "En los diferenciales que incorporan botón de prueba, este simula una fuga para comprobar que actúa el mecanismo de disparo.",
+     "fragmento_ids": [
+      8,
+      243
+     ]
+    },
+    {
+     "afirmacion": "La comprobación del mecanismo de disparo no equivale a una revisión completa de la instalación.",
+     "fragmento_ids": [
+      8,
+      243,
+      254,
+      256
+     ]
+    },
+    {
+     "afirmacion": "Si el diferencial no dispara al accionar el botón de prueba, el funcionamiento del mecanismo no queda verificado y ese resultado por sí solo no identifica la causa.",
+     "fragmento_ids": [
+      8,
+      243,
+      254
+     ]
+    }
+   ],
+   "idea_central": "La térmica y el diferencial cumplen funciones distintas: una protección no reemplaza automáticamente a la otra.",
+   "recursos_visuales": [
+    {
+     "tipo": "ilustración",
+     "objetivo": "Presentar de un vistazo la diferencia central.",
+     "ubicacion": "email",
+     "descripcion": "Dos interruptores representados de forma genérica: uno acompañado por el texto «térmica: sobrecarga o cortocircuito» y otro por «diferencial: desequilibrio de corriente». Sin marcas ni indicaciones para accionarlos."
+    },
+    {
+     "tipo": "tabla comparativa",
+     "objetivo": "Mostrar qué funciones son distintas y cuáles reúne un equipo combinado.",
+     "ubicacion": "articulo",
+     "descripcion": "Comparación entre térmica, diferencial puro y equipo combinado, con filas que indiquen si cada uno incorpora protección frente a sobrecargas y cortocircuitos y detección diferencial."
+    },
+    {
+     "tipo": "esquema",
+     "objetivo": "Ayudar a visualizar el desequilibrio que detecta un diferencial.",
+     "ubicacion": "articulo",
+     "descripcion": "Dibujo conceptual de una corriente de ida y una de vuelta, con una flecha que representa una posible fuga a tierra. No representa una instalación real ni incluye instrucciones de conexión."
+    }
+   ],
+   "objetivo_editorial": "Entender qué función cumplen la térmica y el diferencial y cuándo consultar a un electricista matriculado.",
+   "motivo_revision_tecnica": "El contenido aborda seguridad eléctrica y requiere revisión por una persona responsable antes de publicarse. Debe validar especialmente la orientación inmediata ante una descarga y el alcance de la prueba del diferencial. Como no hay responsable asignado, el material puede desarrollarse y probarse, pero no publicarse.",
+   "observaciones_atendidas": [
+    {
+     "observacion": "La indicación ante una descarga no distinguía su urgencia ni incluía en el email la advertencia de no reproducir la situación.",
+     "como_se_resolvio": "En ambas piezas se separó la orientación ante una descarga, se pidió una revisión profesional con urgencia y se indicó no reproducir la situación. La orientación inmediata queda pendiente de validación por la persona responsable de la revisión técnica."
+    },
+    {
+     "observacion": "No se explicaba qué significa que el diferencial no dispare al accionar el botón de prueba.",
+     "como_se_resolvio": "Se aclaró que el funcionamiento del mecanismo no quedó verificado y que el resultado por sí solo no identifica la causa; se mantuvo la consulta al electricista matriculado."
+    },
+    {
+     "observacion": "La explicación del botón daba por sentada su presencia en todos los diferenciales.",
+     "como_se_resolvio": "Se acotó la explicación a los diferenciales que incorporan botón de prueba, tanto en el email como en el artículo."
+    },
+    {
+     "observacion": "El preheader repetía la idea de diferencia sin sumar un motivo concreto para abrir el email.",
+     "como_se_resolvio": "Se anticipó que el lector podrá conocer qué detecta cada protección, sin presentar el disparo como un diagnóstico."
+    },
+    {
+     "observacion": "La comparación intuitiva entre ida y vuelta aparecía después de términos técnicos.",
+     "como_se_resolvio": "Se adelantó la imagen de la corriente que sale y vuelve, y se dejó la referencia al circuito monofásico como contexto."
+    },
+    {
+     "observacion": "El cierre del apartado sobre la térmica repetía una idea de la apertura.",
+     "como_se_resolvio": "Se recortó la reiteración y se conservó la comparación necesaria para pasar a la función del diferencial."
+    }
+   ],
+   "requiere_revision_tecnica": true
+  },
+  "revs": [
+   {
+    "ver": "requiere_cambios",
+    "tipo": "revision_tecnica",
+    "resumen": "Gustavo, la explicación de la térmica, el diferencial y los equipos combinados está respaldada y es clara para el público previsto.\nNo publiques todavía: falta validar y documentar qué hacer de inmediato ante una descarga, tanto en el email como en el artículo.\nTambién hay que aclarar qué implica que el botón de prueba no provoque el disparo y ajustar la cita que respalda ese punto.",
+    "hallazgos": [
+     {
+      "tipo": "riesgo_seguridad",
+      "gravedad": "alta",
+      "problema": "La advertencia de no repetir la situación es pertinente, pero el email y el artículo solo indican pedir una revisión eléctrica. No queda claro cómo evitar una nueva exposición mientras se espera ni cuándo puede ser necesaria atención médica. El fragmento 255 explica por qué puede sentirse una descarga sin que dispare el diferencial, pero no respalda un protocolo de actuación.",
+      "sugerencia": "Antes de publicar, validá y respaldá con fuentes específicas la orientación inmediata en ambas piezas. Diferenciá las medidas para evitar otra exposición, la revisión eléctrica y la eventual necesidad de atención médica, sin indicar al lector que manipule la instalación.",
+      "texto_original": "Si sentís una descarga**, no reproduzcas la situación y pedí con urgencia la revisión de un electricista matriculado, aunque el diferencial no haya disparado."
+     },
+     {
+      "tipo": "riesgo_seguridad",
+      "gravedad": "media",
+      "problema": "La frase es correcta, pero puede sonar a un resultado inconcluso de poca importancia. Para un consumidor final, falta aclarar que no debe dar por operativa esa protección mientras el resultado no se aclare.",
+      "sugerencia": "Validá con la persona responsable de la revisión técnica qué conducta inmediata comunicar ante una prueba sin disparo, además de la consulta profesional ya prevista. No agregues pasos de diagnóstico casero.",
+      "texto_original": "Si el diferencial no dispara al accionar ese botón, el funcionamiento del mecanismo no quedó verificado."
+     },
+     {
+      "tipo": "fuente_no_respalda",
+      "gravedad": "baja",
+      "problema": "El fragmento 254 trata la localización de fallas tras disparos y problemas de reconexión, no la falta de disparo al accionar el botón de prueba. Los fragmentos 8 y 243 describen qué verifica la prueba si el dispositivo actúa, pero no desarrollan el diagnóstico cuando no actúa.",
+      "sugerencia": "Revisá la atribución: el fragmento 256 es más pertinente porque muestra que el funcionamiento del botón puede depender de la conexión en un caso específico. Presentá la conclusión como una inferencia, no como un diagnóstico directo de la fuente.",
+      "texto_original": "Si el diferencial no dispara al accionar el botón de prueba, el funcionamiento del mecanismo no queda verificado y ese resultado por sí solo no identifica la causa."
+     }
+    ],
+    "fortalezas": null
+   },
+   {
+    "ver": "mejorable",
+    "tipo": "revision_editorial",
+    "resumen": "Gustavo, la pieza engancha con una duda de todos los días y deja clara la idea central: la térmica y el diferencial no cumplen la misma función.\nEl promedio editorial es 3,86 sobre 5, apenas debajo del umbral. Priorizaría aclarar qué significa que el botón no provoque el disparo y ajustar el llamado a la acción para que prometa algo nuevo.\nPuede seguir en desarrollo y prueba, pero no publicarse hasta contar con la revisión técnica obligatoria a cargo de una persona responsable.",
+    "hallazgos": [
+     {
+      "tipo": "claridad",
+      "gravedad": "media",
+      "problema": "La expresión «no quedó verificado» suena a informe técnico. En una sección práctica, retrasa la respuesta a lo que el lector quiere saber: qué significa ese resultado y qué hacer después.",
+      "sugerencia": "Acercá el resultado a la indicación de consultar a un electricista matriculado y mantené explícito que la prueba no identifica la causa.",
+      "texto_original": "Si el diferencial no dispara al accionar ese botón, el funcionamiento del mecanismo no quedó verificado."
+     },
+     {
+      "tipo": "publico",
+      "gravedad": "baja",
+      "problema": "La frase repite la comparación de ida y vuelta que el párrafo acaba de explicar, pero agrega vocabulario técnico sin una ayuda visible para el lector.",
+      "sugerencia": "Dejá la comparación de ida y vuelta como hilo de la explicación y llevá el detalle al esquema si hace falta para entenderlo.",
+      "texto_original": "En un circuito monofásico, compara la corriente que sale por un conductor con la que vuelve por otro."
+     },
+     {
+      "tipo": "interes",
+      "gravedad": "baja",
+      "problema": "El llamado a la acción repite dos respuestas que el email ya adelantó y deja afuera la novedad más concreta que promete el párrafo anterior: qué comprueba el botón de prueba.",
+      "sugerencia": "Centrà el llamado a la acción en una pregunta que el artículo sí amplía, como el alcance de la prueba del diferencial.",
+      "texto_original": "Leé el artículo: qué hace cada protección y cuándo pedir una revisión."
+     }
+    ],
+    "fortalezas": [
+     "El asunto y la apertura parten de una duda reconocible en casa; el preheader suma una razón para abrir sin repetir el asunto.",
+     "El email deja una idea clara y el artículo la amplía con equipos combinados, puesta a tierra y el alcance del botón de prueba.",
+     "La ilustración del email, la tabla y el esquema cumplen funciones distintas: presentar la diferencia, comparar funciones y explicar la idea de ida y vuelta.",
+     "La firma de Electro Aprende y el tono tranquilo posicionan a Electro Misiones como una marca que enseña sin vender ni alarmar."
+    ]
+   }
+  ]
+ },
+ {
+  "contenido_id": "9",
+  "version": 4,
+  "cuerpo": {
+   "email": {
+    "asunto": "¿Qué diferencial tenés realmente enfrente?",
+    "cuerpo": "Llegás a una obra, abrís la documentación del tablero y encontrás un diferencial en el esquema. La pregunta parece obvia: ¿ya están cubiertas todas las protecciones? La palabra «diferencial», por sí sola, no alcanza para responderla.\n\nUn RCCB puro detecta corriente residual, pero no incorpora protección contra sobrecorrientes. Un RCBO, en cambio, integra la función diferencial y la protección termomagnética en un mismo dispositivo. Se parecen en el nombre que usamos en obra, pero no hacen exactamente el mismo trabajo (Schneider Electric, artículo sobre interruptores diferenciales; ABB, documentación sobre protección diferencial).\n\nLa distinción importa cuando revisás un esquema existente o comparás fichas. Si tratás a los dos como si fueran equivalentes, podés dar por cubierta una función que el RCCB no incorpora. Y si encontrás ambas funciones, todavía queda trabajo: eso no alcanza para dar por verificada la coordinación del conjunto.\n\nOtra lectura que conviene separar es la de los datos: la corriente nominal no es la sensibilidad diferencial. Tampoco conviene trasladar sin mirar un dato de poder de corte de un termomagnético al dispositivo diferencial que lo acompaña. Cada valor describe algo distinto y hay que identificar a qué equipo o asociación se refiere (ABB, documentación sobre protección diferencial y tablas técnicas).\n\nEn el artículo ampliado vamos a una duda concreta de ficha: ¿el dato de corte corresponde al dispositivo individual o al termomagnético asociado? Para responderla, distinguimos el RCCB puro de otro caso: el bloque diferencial adaptable que se asocia a un termomagnético.\n\nNo es una receta de selección ni una verificación de la instalación. Es una forma de llegar a esa revisión con la pregunta correcta y sin atribuirle a un equipo lo que la documentación declara para otro.\n\n**Electro Lab | Electro Misiones**",
+    "preheader": "Antes de comparar amperes, mirá qué funciones cubre el equipo.",
+    "llamado_a_la_accion": "Leé el análisis completo y mirá cómo distinguir el dato del dispositivo del dato de su asociación.",
+    "asuntos_alternativos": [
+     "El dato que la palabra «diferencial» no cuenta",
+     "RCCB o RCBO: una diferencia que cambia la lectura"
+    ]
+   },
+   "fuentes": [
+    {
+     "url": "https://blogespanol.se.com/hogares/2026/07/02/que-es-un-interruptor-diferencial/",
+     "editor": "Schneider Electric",
+     "titulo": "Artículo sobre interruptores diferenciales"
+    },
+    {
+     "url": "https://www.se.com/es/es/faqs/FAQ000262703/",
+     "editor": "Schneider Electric España",
+     "titulo": "Documentación de preguntas frecuentes sobre interruptores termomagnéticos"
+    },
+    {
+     "url": "https://new.abb.com/docs/librariesprovider78/default-document-library/solucion-diferencial-y-residual-para-fallas-a-tierra-y-para-las-personas.pdf?sfvrsn=21a19808_2",
+     "editor": "ABB",
+     "titulo": "Solución diferencial y residual para fallas a tierra y para las personas"
+    },
+    {
+     "url": "https://library.e.abb.com/public/c19962ebb95b8d9cc125791a00395bc8/1TXA007102G0701_CT3_.pdf",
+     "editor": "ABB",
+     "titulo": "Documentación técnica y tablas de protección diferencial"
+    }
+   ],
+   "publico": "electricistas e instaladores",
+   "seccion": "electro_lab",
+   "articulo": {
+    "bajada": "Tres denominaciones que pueden aparecer en un mismo tablero, pero no describen la misma protección. Un análisis de documentación para separar funciones y parámetros antes de evaluar la coordinación.",
+    "cuerpo": "**Electro Lab | Electro Misiones**\n\nEstás revisando una ficha y aparece un dato de poder de corte junto a una protección diferencial. Antes de anotarlo como una característica de ese diferencial, frená un momento: ¿la documentación habla del dispositivo individual o de un termomagnético asociado?\n\nLa pregunta cambia cómo interpretás el dato. Este artículo analiza documentación de fabricantes: no presenta ensayos ni mediciones propias y no reemplaza la verificación técnica del proyecto.\n\n## Primero identificá qué tenés delante\n\nUn **RCCB puro** cumple la función diferencial, pero no incorpora protección contra sobrecorrientes. Un **RCBO** reúne la función diferencial y la protección termomagnética en un solo dispositivo (Schneider Electric, artículo sobre interruptores diferenciales; ABB, documentación sobre protección diferencial).\n\nPor eso, cuando se usa un RCCB puro, la protección contra sobrecorrientes debe contemplarse por separado. Ver ambas funciones en el esquema es un punto de partida: no alcanza, por sí solo, para dar por verificada la coordinación.\n\nHay otro caso que conviene distinguir del RCCB puro: el **bloque diferencial adaptable asociado a un termomagnético**. En las tablas técnicas de ABB se documentan bloques cuyo poder de corte declarado corresponde al termomagnético asociado. Ese ejemplo describe la asociación documentada; no caracteriza automáticamente el poder de corte de un RCCB puro ni de cualquier otra combinación (ABB, tablas técnicas, fragmento 190).\n\nAl leer una ficha, entonces, identificá tanto el dispositivo como el alcance del dato declarado. No atribuyas al bloque, al RCCB o al conjunto un valor que la documentación asigna a otro equipo.\n\n## Qué cuenta cada dato\n\nLa **corriente nominal** corresponde a la corriente asignada al equipo. La **sensibilidad diferencial** es una referencia nominal de corriente residual para su actuación: no equivale a la corriente nominal ni permite inferir, por sí sola, un umbral exacto de disparo (ABB, documentación sobre protección diferencial y tablas técnicas).\n\nEn un circuito monofásico, el diferencial compara la corriente que circula por la fase con la que retorna por el neutro. Una desviación de corriente puede producir un desequilibrio ante el cual actúe el dispositivo. Esta explicación no supone que el disparo esté garantizado exactamente al valor nominal de sensibilidad (Schneider Electric, artículo sobre interruptores diferenciales; ABB, documentación sobre protección diferencial).\n\nEn el termomagnético, la **curva de disparo** describe su respuesta ante sobrecorrientes; no es lo mismo que el poder de corte (Schneider Electric, documentación sobre interruptores termomagnéticos). Los mecanismos también cumplen funciones distintas: el térmico responde a sobrecargas y el magnético, a cortocircuitos. En la respuesta térmica de tiempo inverso, a mayor corriente de sobrecarga corresponde un tiempo de disparo más corto (Schneider Electric, documentación sobre interruptores termomagnéticos; ABB, documentación sobre protección diferencial).\n\nLos tipos de diferencial responden a otra pregunta: qué formas de onda residuales detectan. Según ABB, el tipo AC detecta corriente residual alterna senoidal; el tipo A detecta corriente alterna senoidal o continua pulsante (ABB, documentación sobre protección diferencial).\n\n## Del dato de corte a la verificación\n\nPara un termomagnético, el poder de corte expresa la corriente de cortocircuito que puede interrumpir. En la verificación, ese valor debe ser igual o superior a la corriente de cortocircuito disponible en el punto de instalación (Schneider Electric, documentación sobre interruptores termomagnéticos).\n\nEn un RCBO también corresponde consultar la ficha del modelo concreto y distinguir sus datos diferenciales de los relativos a la protección contra sobrecorrientes. El nombre del equipo no reemplaza esa lectura.\n\nIdentificar funciones y comparar el poder de corte del termomagnético con la corriente de cortocircuito disponible son pasos de la revisión, no una certificación completa de coordinación. La documentación del equipo concreto y el análisis de la instalación siguen siendo necesarios.\n\nEste análisis de fabricantes no establece requisitos argentinos vigentes. Como criterio editorial, cualquier afirmación sobre normativa local deberá contrastarse con fichas públicas autorizadas de AEA y someterse a revisión técnica antes de publicar.",
+    "titulo": "Termomagnético, RCCB y RCBO: qué comparar en la ficha"
+   },
+   "afirmaciones": [
+    {
+     "afirmacion": "El termomagnético protege contra sobrecargas y cortocircuitos mediante mecanismos térmico y magnético, respectivamente.",
+     "fragmento_ids": [
+      28,
+      130
+     ]
+    },
+    {
+     "afirmacion": "En el disparo térmico de tiempo inverso, cuanto mayor es la corriente de sobrecarga, más corto es el tiempo de disparo.",
+     "fragmento_ids": [
+      130
+     ]
+    },
+    {
+     "afirmacion": "En un circuito monofásico, el diferencial compara las corrientes de fase y neutro; una desviación puede producir un desequilibrio ante el cual actúe.",
+     "fragmento_ids": [
+      1,
+      3,
+      137
+     ]
+    },
+    {
+     "afirmacion": "El RCCB puro no incorpora protección contra sobrecorrientes; el RCBO integra protección diferencial y termomagnética.",
+     "fragmento_ids": [
+      6,
+      88
+     ]
+    },
+    {
+     "afirmacion": "Cuando se utiliza un RCCB puro, la protección contra sobrecorrientes debe contemplarse por separado.",
+     "fragmento_ids": [
+      6,
+      28,
+      88
+     ]
+    },
+    {
+     "afirmacion": "La corriente nominal y la sensibilidad diferencial describen, respectivamente, la corriente asignada al equipo y una referencia nominal de corriente residual para su actuación.",
+     "fragmento_ids": [
+      137,
+      177,
+      190
+     ]
+    },
+    {
+     "afirmacion": "La curva del termomagnético describe su respuesta ante sobrecorrientes y no es equivalente al poder de corte.",
+     "fragmento_ids": [
+      30
+     ]
+    },
+    {
+     "afirmacion": "El diferencial tipo AC detecta corriente residual alterna senoidal y el tipo A detecta corriente alterna senoidal o continua pulsante.",
+     "fragmento_ids": [
+      92,
+      137
+     ]
+    },
+    {
+     "afirmacion": "El poder de corte de un termomagnético expresa la corriente de cortocircuito que puede interrumpir y debe ser igual o superior a la corriente de cortocircuito disponible en el punto de instalación.",
+     "fragmento_ids": [
+      30
+     ]
+    },
+    {
+     "afirmacion": "En las tablas de ABB hay bloques diferenciales cuyo poder de corte declarado corresponde al termomagnético asociado.",
+     "fragmento_ids": [
+      190
+     ]
+    }
+   ],
+   "idea_central": "Que un equipo tenga función diferencial no alcanza para saber si también protege contra sobrecorrientes: primero hay que identificar qué dispositivo es.",
+   "recursos_visuales": [
+    {
+     "tipo": "esquema",
+     "objetivo": "Visualizar que un diferencial puro y uno combinado no cubren las mismas funciones.",
+     "ubicacion": "email",
+     "descripcion": "Tres tarjetas identificadas como termomagnético, RCCB puro y RCBO; cada una muestra por separado si incorpora función diferencial y protección contra sobrecorrientes."
+    },
+    {
+     "tipo": "tabla comparativa",
+     "objetivo": "Evitar que se interpreten como equivalentes valores que describen características distintas.",
+     "ubicacion": "articulo",
+     "descripcion": "Comparación entre corriente nominal, sensibilidad diferencial, curva y poder de corte, con una columna que identifica el dispositivo o asociación al que corresponde cada dato declarado."
+    },
+    {
+     "tipo": "esquema",
+     "objetivo": "Distinguir ambos casos y mostrar por qué hay que identificar a qué equipo corresponde el dato.",
+     "ubicacion": "articulo",
+     "descripcion": "Dibujar por separado un RCCB puro y un bloque diferencial adaptable asociado a un termomagnético. En el segundo caso, agregar una llamada que indique que, en el ejemplo documentado por ABB, el dato de poder de corte corresponde al termomagnético asociado. No reproducir una fila ni señalar una página específica sin verificarlas en la fuente."
+    }
+   ],
+   "objetivo_editorial": "Distinguir las funciones y los datos de ficha de un termomagnético, un RCCB y un RCBO antes de evaluar su coordinación.",
+   "motivo_revision_tecnica": "El contenido aborda seguridad eléctrica y verificación de protecciones. No hay responsable de revisión técnica asignado: puede desarrollarse y probarse, pero no publicarse hasta completar la revisión. Las afirmaciones sobre requisitos locales deben contrastarse, como criterio editorial, con fichas públicas autorizadas de AEA.",
+   "observaciones_atendidas": [
+    {
+     "observacion": "La relación de tiempo inverso estaba atribuida a Schneider Electric, aunque el respaldo explícito es de ABB.",
+     "como_se_resolvio": "Se cita a Schneider Electric para los mecanismos térmico y magnético y a ABB para la relación de tiempo inverso."
+    },
+    {
+     "observacion": "La explicación de la comparación monofásica solo citaba a ABB, aunque Schneider Electric la formula explícitamente.",
+     "como_se_resolvio": "Se incorporó la cita de Schneider Electric junto con la de ABB en ese pasaje."
+    },
+    {
+     "observacion": "La expresión «alcanza el nivel de actuación» podía sugerir disparo garantizado exactamente a la sensibilidad nominal.",
+     "como_se_resolvio": "Se presenta la sensibilidad como referencia nominal y se aclara que no permite inferir por sí sola un umbral exacto de disparo."
+    },
+    {
+     "observacion": "La afirmación sobre funciones del RCCB y la cautela sobre coordinación figuraban juntas bajo fuentes que no establecen criterios de coordinación.",
+     "como_se_resolvio": "Se separó en la lista de afirmaciones el dato funcional respaldado de la advertencia sobre el alcance de la revisión. Esta última permanece en el artículo como cautela, sin atribuirle a esos fragmentos criterios de coordinación."
+    },
+    {
+     "observacion": "El texto pasaba del RCCB puro al bloque diferencial adaptable sin distinguir expresamente ambos casos.",
+     "como_se_resolvio": "Se introdujo el bloque adaptable como un caso distinto, se limitó el ejemplo a la asociación documentada por ABB y se modificó el esquema visual para mostrar ambos por separado."
+    },
+    {
+     "observacion": "La mención de fichas de AEA podía leerse como un procedimiento suficiente y acreditado para confirmar vigencia y aplicabilidad normativa.",
+     "como_se_resolvio": "Se mantuvo la ausencia de afirmaciones sobre requisitos argentinos y se presentó la consulta de fichas públicas autorizadas de AEA como criterio editorial, junto con la revisión técnica."
+    },
+    {
+     "observacion": "El artículo tardaba en llegar al detalle de ficha más útil para un instalador con oficio.",
+     "como_se_resolvio": "Se abrió con la pregunta sobre el alcance del poder de corte y se adelantó el ejemplo del bloque asociado. El repaso de mecanismos quedó como apoyo posterior."
+    },
+    {
+     "observacion": "La referencia genérica a las tablas de ABB no permitía ubicar la fila o página exacta.",
+     "como_se_resolvio": "Se identificó el fragmento 190 como respaldo disponible. El dossier no aporta página ni fila verificadas, por lo que no se inventaron; el recurso visual queda condicionado a comprobarlas antes de reproducirlas."
+    },
+    {
+     "observacion": "El cierre del email enumeraba temas en lugar de ofrecer un motivo concreto para seguir leyendo.",
+     "como_se_resolvio": "Se centró la invitación en reconocer si el dato de corte corresponde al dispositivo individual o al termomagnético asociado."
+    }
+   ],
+   "requiere_revision_tecnica": true
+  },
+  "revs": [
+   {
+    "ver": "aprobable_con_revision_tecnica",
+    "tipo": "revision_tecnica",
+    "resumen": "Gustavo, las diez afirmaciones están respaldadas, con los límites de alcance señalados.\nEl email y el artículo distinguen bien qué protege cada equipo y no dan por verificada la coordinación.\nConviene precisar la atribución del poder de corte en el ejemplo de ABB y la cita del tiempo inverso.\nNo publiques hasta asignar y completar la revisión técnica; si el gráfico reproduce una fila, verificála antes en la tabla original.",
+    "hallazgos": [
+     {
+      "tipo": "otro",
+      "gravedad": "baja",
+      "problema": "El fragmento 190 respalda la remisión al termomagnético asociado, pero la expresión «bloques cuyo poder de corte declarado» puede leerse como si el bloque tuviera un poder de corte propio. La frase siguiente limita el ejemplo, aunque la ambigüedad aparece justo en la distinción central del artículo.",
+      "sugerencia": "Dejá inequívoco que la tabla remite al dato del termomagnético asociado. No vincules esa remisión con una fila o un modelo específico sin verificar la tabla original.",
+      "texto_original": "En las tablas técnicas de ABB se documentan bloques cuyo poder de corte declarado corresponde al termomagnético asociado."
+     },
+     {
+      "tipo": "otro",
+      "gravedad": "baja",
+      "problema": "La afirmación está respaldada por ABB en el fragmento 130. La cita conjunta no permite distinguir ese respaldo del de Schneider Electric, cuyos fragmentos describen los mecanismos y la curva, pero no explicitan la relación de tiempo inverso.",
+      "sugerencia": "Identificá el fragmento 130 como respaldo directo de la relación de tiempo inverso y reservá la referencia a Schneider Electric para los mecanismos y la curva.",
+      "texto_original": "En la respuesta térmica de tiempo inverso, a mayor corriente de sobrecarga corresponde un tiempo de disparo más corto (Schneider Electric, documentación sobre interruptores termomagnéticos; ABB, documentación sobre protección diferencial)."
+     },
+     {
+      "tipo": "otro",
+      "gravedad": "baja",
+      "problema": "Es una instrucción interna dentro del artículo. No atribuye requisitos a la normativa argentina, pero tampoco aporta un criterio de verificación al instalador que lee la pieza.",
+      "sugerencia": "Conservá la instrucción en la pauta editorial y mantené en el artículo la aclaración sobre el alcance del análisis.",
+      "texto_original": "Como criterio editorial, cualquier afirmación sobre normativa local deberá contrastarse con fichas públicas autorizadas de AEA y someterse a revisión técnica antes de publicar."
+     }
+    ],
+    "fortalezas": null
+   },
+   {
+    "ver": "listo_para_revision_humana",
+    "tipo": "revision_editorial",
+    "resumen": "Gustavo, la pieza está lista para revisión humana: abre con una situación de obra y ofrece una lectura de ficha útil para gente con oficio.\nEl email deja una idea clara y el artículo la desarrolla con un ejemplo documental, sin presentarlo como ensayo propio.\nEl ajuste más rendidor sería probar un asunto que anticipe la duda sobre el dato de corte.\nEl visto bueno editorial no habilita la publicación: falta asignar y completar la revisión técnica obligatoria.",
+    "hallazgos": [
+     {
+      "tipo": "atencion",
+      "gravedad": "baja",
+      "problema": "El asunto abre una pregunta reconocible en obra, pero no anticipa el detalle de ficha que puede atraer más a un instalador con experiencia.",
+      "sugerencia": "Probá un asunto centrado en a qué equipo corresponde el dato de corte y comparalo con el actual.",
+      "texto_original": "¿Qué diferencial tenés realmente enfrente?"
+     },
+     {
+      "tipo": "interes",
+      "gravedad": "baja",
+      "problema": "El repaso de tipos AC y A abre un tema lateral y corta el recorrido entre la identificación del equipo y la lectura del dato de corte.",
+      "sugerencia": "Si querés conservar ese repaso, llevalo a un recuadro de consulta para que no interrumpa el hilo principal.",
+      "texto_original": "Los tipos de diferencial responden a otra pregunta: qué formas de onda residuales detectan."
+     },
+     {
+      "tipo": "seccion",
+      "gravedad": "baja",
+      "problema": "El fragmento identifica el respaldo en el dossier, pero no le indica al lector dónde encontrar el ejemplo dentro del documento de ABB.",
+      "sugerencia": "Cuando se verifique la ubicación en la fuente, agregá una referencia consultable por el lector. No indiques una página o fila sin confirmarla.",
+      "texto_original": "Ese ejemplo describe la asociación documentada; no caracteriza automáticamente el poder de corte de un RCCB puro ni de cualquier otra combinación (ABB, tablas técnicas, fragmento 190)."
+     }
+    ],
+    "fortalezas": [
+     "El email parte de una situación de obra, deja una idea útil y reserva para el artículo la lectura del caso documentado.",
+     "El artículo abre con la pregunta más valiosa para el público con oficio: a qué equipo o asociación corresponde el dato declarado.",
+     "La firma Electro Lab y la aclaración de que se analiza documentación, sin ensayos propios, sostienen la identidad de la sección y posicionan a la marca sin vender.",
+     "Los visuales cumplen funciones distintas: las tarjetas separan protecciones, la tabla ordena parámetros y el esquema muestra la diferencia entre un RCCB puro y un bloque asociado.",
+     "El email tiene 286 palabras y respeta el rango vigente; el artículo, con 627, queda dentro de la referencia propuesta, todavía no aprobada."
+    ]
+   }
+  ]
+ }
+]
