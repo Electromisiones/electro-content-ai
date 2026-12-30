@@ -559,6 +559,21 @@ BEGIN
   ASSERT ecai.ui_red('160.79.106.25') = ecai.ui_red('160.79.106.246'), 'misma red /24';
   ASSERT ecai.ui_red('160.79.106.25') <> ecai.ui_red('160.79.107.25'), 'otra red';
   RAISE NOTICE 'PASS 30 endurecimiento interfaz';
+  -- 31. Diccionario de sinónimos, productos y profundidad por público (026)
+  ASSERT (SELECT estado FROM ecai.parametros_estrategia WHERE clave = 'terminologia.sinonimos' ORDER BY version DESC LIMIT 1) = 'propuesto', 'diccionario queda propuesto';
+  ASSERT ecai.consulta_expandir_diccionario('disyuntor bipolar') ILIKE '%interruptor diferencial%', 'disyuntor se amplía a diferencial';
+  ASSERT ecai.consulta_expandir_diccionario('se cortó la luz') ILIKE '%apagón%', 'frase coloquial';
+  BEGIN
+    PERFORM ecai.parametro_validar('terminologia.sinonimos', '{"grupos": [{"termino": "x"}]}');
+    RAISE EXCEPTION 'debió rechazar un grupo sin sinónimos';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+  ASSERT (ecai.prompt_obtener('redactor.contenido')->>'sistema') LIKE '%evaluacion_productos%', 'redactor evalúa productos';
+  ASSERT (ecai.prompt_obtener('redactor.contenido')->>'plantilla') LIKE '%"evaluacion_productos"%', 'esquema con evaluación de productos';
+  ASSERT (ecai.encargo_contexto('{"seccion": "electro_aprende", "publico": "consumidor_final", "nivel": "basico", "objetivo": "educacion"}', true)->'encargo'->>'profundidad')::int = 2
+      OR NOT EXISTS (SELECT 1 FROM ecai.parametros_estrategia WHERE clave = 'editorial.publicos'), 'consumidores profundidad 2 por defecto';
+  ASSERT (ecai.encargo_contexto('{"seccion": "electro_aprende", "publico": "consumidor_final", "nivel": "basico", "objetivo": "educacion", "profundidad": 4}', true)->'encargo'->>'profundidad')::int = 4, 'el encargo puede pedir más';
+  RAISE NOTICE 'PASS 31 diccionario, productos y profundidad';
 END $$;
 
 ROLLBACK;
