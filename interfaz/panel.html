@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Electro Content AI · Panel de gestión</title>
+<style>
+:root { --azul:#0b4f8a; --azul2:#e8f1fa; --verde:#1f7a3f; --verde2:#e6f4ea; --ambar:#9a6400; --ambar2:#fff4dc; --rojo:#a3271f; --rojo2:#fde9e7;
+  --gris:#5b6470; --gris2:#f3f5f7; --borde:#dde2e8; --texto:#1c232b; --radio:10px; }
+* { box-sizing: border-box; }
+body { margin:0; font:15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--texto); background:#f7f9fb; }
+header { background:var(--azul); color:#fff; padding:10px 16px; display:flex; align-items:center; gap:12px; position:sticky; top:0; z-index:5; }
+header h1 { font-size:17px; margin:0; font-weight:600; flex:1; }
+header .yo { font-size:13px; opacity:.9; }
+header button { background:rgba(255,255,255,.15); color:#fff; border:0; }
+nav { display:flex; gap:4px; overflow-x:auto; background:#fff; border-bottom:1px solid var(--borde); padding:6px 10px; position:sticky; top:46px; z-index:4; }
+nav button { background:none; border:0; padding:8px 12px; border-radius:8px; color:var(--gris); white-space:nowrap; font-weight:500; }
+nav button.activo { background:var(--azul2); color:var(--azul); }
+nav .num { background:var(--rojo); color:#fff; border-radius:10px; padding:0 6px; font-size:12px; margin-left:4px; }
+main { max-width:1100px; margin:0 auto; padding:16px; }
+h2 { font-size:20px; margin:4px 0 12px; } h3 { font-size:16px; margin:16px 0 8px; }
+.tarjetas { display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:12px; }
+.tarjeta { background:#fff; border:1px solid var(--borde); border-radius:var(--radio); padding:14px; }
+.tarjeta .grande { font-size:26px; font-weight:700; }
+.tarjeta.click { cursor:pointer; } .tarjeta.click:hover { border-color:var(--azul); }
+.aviso { background:var(--ambar2); border:1px solid #f0d9a8; color:#5d3d00; padding:10px 12px; border-radius:var(--radio); margin:8px 0; }
+.error { background:var(--rojo2); border:1px solid #f3c2bd; color:var(--rojo); padding:10px 12px; border-radius:var(--radio); margin:8px 0; }
+.ok { background:var(--verde2); border:1px solid #bfe3cb; color:var(--verde); padding:10px 12px; border-radius:var(--radio); margin:8px 0; }
+.etiqueta { display:inline-block; font-size:12px; padding:1px 8px; border-radius:10px; background:var(--gris2); color:var(--gris); margin:2px 4px 2px 0; }
+.e-vigente { background:var(--verde2); color:var(--verde); } .e-propuesto { background:var(--ambar2); color:var(--ambar); }
+.e-rechazado, .e-derivado_revision_humana, .e-rechazar { background:var(--rojo2); color:var(--rojo); }
+.e-aprobado, .e-listo_para_revision_humana, .e-aprobable_con_revision_tecnica { background:var(--verde2); color:var(--verde); }
+.e-requiere_cambios, .e-mejorable, .e-cambios_pedidos { background:var(--ambar2); color:var(--ambar); }
+.e-pendiente { border:1px dashed var(--ambar); background:#fffdf6; color:var(--ambar); }
+button { font:inherit; padding:8px 14px; border-radius:8px; border:1px solid var(--borde); background:#fff; cursor:pointer; }
+button.primario { background:var(--azul); color:#fff; border-color:var(--azul); }
+button.verde { background:var(--verde); color:#fff; border-color:var(--verde); }
+button.rojo { background:#fff; color:var(--rojo); border-color:#e9b7b2; }
+button:disabled { opacity:.5; cursor:default; }
+input, textarea, select { font:inherit; width:100%; padding:9px 10px; border:1px solid var(--borde); border-radius:8px; background:#fff; }
+textarea { min-height:90px; resize:vertical; }
+label { display:block; font-weight:600; margin:10px 0 4px; font-size:14px; }
+table { width:100%; border-collapse:collapse; background:#fff; border:1px solid var(--borde); border-radius:var(--radio); overflow:hidden; }
+th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--borde); vertical-align:top; font-size:14px; }
+th { background:var(--gris2); font-weight:600; }
+tr.click { cursor:pointer; } tr.click:hover td { background:#fafcff; }
+.fila { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+.pestanas { display:flex; gap:4px; border-bottom:1px solid var(--borde); margin:12px 0; overflow-x:auto; }
+.pestanas button { border:0; border-bottom:2px solid transparent; border-radius:0; background:none; color:var(--gris); white-space:nowrap; }
+.pestanas button.activo { border-bottom-color:var(--azul); color:var(--azul); font-weight:600; }
+.correo { max-width:640px; margin:0 auto; background:#fff; border:1px solid var(--borde); border-radius:var(--radio); overflow:hidden; }
+.correo .cab { padding:12px 16px; border-bottom:1px solid var(--borde); background:var(--gris2); font-size:14px; }
+.correo .cuerpo { padding:18px 20px; } .correo .cta { margin:16px 0 4px; }
+.correo .cta span { display:inline-block; background:var(--azul); color:#fff; padding:10px 16px; border-radius:8px; }
+.articulo { background:#fff; border:1px solid var(--borde); border-radius:var(--radio); padding:20px 24px; max-width:760px; margin:0 auto; }
+.md table { margin:10px 0; } .md p { margin:0 0 10px; } .md h1, .md h2, .md h3, .md h4 { margin:14px 0 6px; }
+.visual { border:2px dashed #e0c58a; background:#fffdf6; border-radius:var(--radio); padding:12px; }
+.visual .tit { font-weight:600; color:var(--ambar); }
+.kv { display:grid; grid-template-columns:minmax(120px, 220px) 1fr; gap:4px 12px; font-size:14px; }
+.kv .k { color:var(--gris); }
+.arbol { font-size:14px; } .arbol ul { margin:2px 0 2px 16px; padding:0; list-style:none; } .arbol .k { color:var(--gris); }
+.oculto { display:none !important; }
+.login { max-width:380px; margin:60px auto; }
+.hallazgo { border-left:3px solid var(--borde); padding:4px 10px; margin:6px 0; font-size:14px; }
+.hallazgo.alta { border-color:var(--rojo); } .hallazgo.media { border-color:var(--ambar); }
+.chico { font-size:13px; color:var(--gris); }
+.cargando { color:var(--gris); padding:20px; text-align:center; }
+@media (max-width:640px) { main { padding:10px; } .kv { grid-template-columns:1fr; } header h1 { font-size:15px; } th, td { padding:6px; } }
+</style>
+</head>
+<body>
+<header><h1>Electro Content AI</h1><span class="yo" id="yo"></span><button id="salir" class="oculto">Salir</button></header>
+<nav id="nav" class="oculto"></nav>
+<main id="app"><div class="cargando">Cargando…</div></main>
+<script>
+'use strict';
+const API = location.origin + '/webhook/ecai-panel/api';
+const S = { token: sessionStorage.getItem('ecai_t'), csrf: sessionStorage.getItem('ecai_c'), usuario: null, vista: 'inicio', resumen: null };
+const $ = (sel, el) => (el || document).querySelector(sel);
+function h(tag, attrs, ...hijos) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k === 'class') el.className = v; else if (k.startsWith('on')) el.addEventListener(k.slice(2), v); else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of hijos.flat()) { if (c === null || c === undefined || c === false) continue; el.append(c instanceof Node ? c : document.createTextNode(String(c))); }
+  return el;
+}
+const poner = (el, ...hs) => el.replaceChildren(...hs.flat(Infinity).filter(x => x !== null && x !== undefined && x !== false).map(x => x instanceof Node ? x : document.createTextNode(String(x))));
+const puede = a => S.usuario && (S.usuario.permisos || []).includes(a);
+const etiqueta = (t, cls) => h('span', { class: 'etiqueta ' + (cls || ('e-' + t)) }, String(t).replaceAll('_', ' '));
+const usd = n => 'US$ ' + Number(n || 0).toFixed(2);
+const fecha = s => s ? new Date(s).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' }) : '';
+
+async function llamar(accion, datos, extra) {
+  const cuerpo = Object.assign({ accion, datos: datos || {} }, extra || {});
+  const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + (S.token || ''), 'X-ECAI-CSRF': S.csrf || '' },
+    body: JSON.stringify(cuerpo), credentials: 'omit', cache: 'no-store' });
+  let j; try { j = await r.json(); } catch (e) { j = { ok: false, error: 'Respuesta inválida del servidor' }; }
+  if (j && j.codigo === 'sesion') { cerrarLocal(); pantallaLogin('La sesión venció. Ingresá de nuevo.'); throw new Error('sesion'); }
+  return j;
+}
+function cerrarLocal() { S.token = S.csrf = null; S.usuario = null; sessionStorage.removeItem('ecai_t'); sessionStorage.removeItem('ecai_c'); }
+
+// Markdown mínimo y seguro: se escapa todo y solo se interpretan títulos, negritas, listas, tablas y enlaces https.
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]); }
+function enLinea(t) {
+  return esc(t).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/(^|[^*])\*([^*]+)\*/g, '$1<em>$2</em>')
+    .replace(/\[([^\]]+)\]\((https:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+}
+function md(texto) {
+  const lineas = String(texto || '').split(/\r?\n/); let html = ''; let lista = null; let tabla = [];
+  const cerrarLista = () => { if (lista) { html += '</' + lista + '>'; lista = null; } };
+  const cerrarTabla = () => { if (tabla.length) { const filas = tabla.filter(f => !/^\s*\|?\s*:?-{2,}/.test(f));
+      html += '<table>' + filas.map((f, i) => '<tr>' + f.replace(/^\s*\||\|\s*$/g, '').split('|').map(c => (i ? '<td>' : '<th>') + enLinea(c.trim()) + (i ? '</td>' : '</th>')).join('') + '</tr>').join('') + '</table>'; tabla = []; } };
+  for (const l of lineas) {
+    if (/^\s*\|.*\|\s*$/.test(l)) { cerrarLista(); tabla.push(l); continue; } else cerrarTabla();
+    let m;
+    if ((m = l.match(/^(#{1,4})\s+(.*)/))) { cerrarLista(); const n = Math.min(m[1].length + 1, 4); html += '<h' + n + '>' + enLinea(m[2]) + '</h' + n + '>'; }
+    else if ((m = l.match(/^\s*[-*]\s+(.*)/))) { if (lista !== 'ul') { cerrarLista(); html += '<ul>'; lista = 'ul'; } html += '<li>' + enLinea(m[1]) + '</li>'; }
+    else if ((m = l.match(/^\s*\d+[.)]\s+(.*)/))) { if (lista !== 'ol') { cerrarLista(); html += '<ol>'; lista = 'ol'; } html += '<li>' + enLinea(m[1]) + '</li>'; }
+    else if (l.trim() === '') { cerrarLista(); }
+    else { cerrarLista(); html += '<p>' + enLinea(l) + '</p>'; }
+  }
+  cerrarLista(); cerrarTabla();
+  const d = h('div', { class: 'md' }); d.innerHTML = html; return d;
+}
+// Muestra cualquier valor de configuración como lista legible (sin JSON crudo).
+function arbol(v) {
+  if (v === null || v === undefined) return h('span', { class: 'chico' }, '(vacío)');
+  if (Array.isArray(v)) return v.every(x => typeof x !== 'object') ? h('span', {}, v.join(', ')) : h('ul', {}, v.map(x => h('li', {}, arbol(x))));
+  if (typeof v === 'object') return h('ul', {}, Object.entries(v).map(([k, x]) => h('li', {}, h('span', { class: 'k' }, k.replaceAll('_', ' ') + ': '), arbol(x))));
+  return h('span', {}, String(v));
+}
+function cambios(a, b, ruta) {
+  const out = []; ruta = ruta || '';
+  if (JSON.stringify(a) === JSON.stringify(b)) return out;
+  if (a && b && typeof a === 'object' && typeof b === 'object' && !Array.isArray(a) && !Array.isArray(b)) {
+    for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) out.push(...cambios(a[k], b[k], ruta ? ruta + ' › ' + k : k));
+  } else out.push({ ruta: ruta || '(todo)', antes: a, despues: b });
+  return out;
+}
+const corto = v => v === undefined ? '(no existía)' : (typeof v === 'object' ? JSON.stringify(v) : String(v));
+
+// ---------------------------------------------------------------- pantallas
+function pantallaLogin(msg) {
+  $('#nav').classList.add('oculto'); $('#salir').classList.add('oculto'); $('#yo').textContent = '';
+  const app = $('#app'); poner(app, );
+  let modo = 'login';
+  const caja = h('div', { class: 'login tarjeta' });
+  const pintar = () => {
+    poner(caja, h('h2', {}, modo === 'login' ? 'Ingresar' : 'Activar mi usuario'),
+      msg ? h('div', { class: 'error' }, msg) : null,
+      h('label', {}, 'Usuario'), h('input', { id: 'u', autocomplete: 'username' }),
+      modo === 'activar' ? [h('label', {}, 'Código de activación'), h('input', { id: 'c', autocomplete: 'one-time-code' })] : null,
+      h('label', {}, modo === 'login' ? 'Contraseña' : 'Contraseña nueva (mínimo 12 caracteres)'),
+      h('input', { id: 'p', type: 'password', autocomplete: modo === 'login' ? 'current-password' : 'new-password' }),
+      h('div', { class: 'fila', style: 'margin-top:14px' }, h('button', { class: 'primario', onclick: enviar }, modo === 'login' ? 'Ingresar' : 'Activar'),
+        h('button', { onclick: () => { modo = modo === 'login' ? 'activar' : 'login'; msg = ''; pintar(); } }, modo === 'login' ? 'Tengo un código de activación' : 'Volver')));
+  };
+  const enviar = async () => {
+    const u = $('#u').value.trim(), p = $('#p').value;
+    try {
+      if (modo === 'activar') {
+        const j = await llamar('activar', {}, { usuario: u, codigo: $('#c').value.trim(), password: p });
+        if (!j.ok) { msg = j.error; return pintar(); }
+        modo = 'login'; msg = ''; pintar(); caja.prepend(h('div', { class: 'ok' }, 'Usuario activado. Ya podés ingresar.')); return;
+      }
+      const j = await llamar('login', {}, { usuario: u, password: p });
+      if (!j.ok) { msg = j.error; return pintar(); }
+      S.token = j.token; S.csrf = j.csrf; S.usuario = j.usuario;
+      sessionStorage.setItem('ecai_t', S.token); sessionStorage.setItem('ecai_c', S.csrf);
+      iniciar();
+    } catch (e) { if (e.message !== 'sesion') { msg = 'No se pudo conectar'; pintar(); } }
+  };
+  pintar(); app.append(caja);
+}
+
+const VISTAS = [
+  ['inicio', 'Inicio', 'resumen'], ['contenidos', 'Contenidos', 'contenidos_listar'], ['instrucciones', 'Ideas e instrucciones', 'idea_crear'],
+  ['parametros', 'Parámetros', 'parametros_ver'], ['calendario', 'Calendario', 'calendario_ver'], ['aprendizajes', 'Aprendizajes', 'aprendizajes_ver'],
+  ['costos', 'Resultados y costos', 'costos_ver'], ['actividad', 'Actividad', 'eventos_ver']];
+function pintarNav() {
+  const nav = $('#nav'); poner(nav, ); nav.classList.remove('oculto');
+  const r = S.resumen || {};
+  for (const [id, nombre, permiso] of VISTAS) {
+    if (!puede(permiso)) continue;
+    const n = id === 'parametros' ? r.parametros_propuestos : id === 'instrucciones' ? r.instrucciones_por_revisar : id === 'contenidos' ? r.derivados_sin_resolver : 0;
+    nav.append(h('button', { class: S.vista === id ? 'activo' : '', onclick: () => ir(id) }, nombre, n ? h('span', { class: 'num' }, n) : null));
+  }
+}
+async function ir(vista, arg) {
+  S.vista = vista; pintarNav();
+  const app = $('#app'); poner(app, h('div', { class: 'cargando' }, 'Cargando…'));
+  try { await ({ inicio, contenidos, contenido, instrucciones, parametros, calendario, aprendizajes, costos, actividad })[vista](app, arg); }
+  catch (e) { if (e.message !== 'sesion') poner(app, h('div', { class: 'error' }, 'No se pudo cargar: ' + e.message)); }
+}
+function falla(app, j) { poner(app, h('div', { class: 'error' }, j.error || 'Error')); }
+
+async function inicio(app) {
+  const j = await llamar('resumen'); if (!j.ok) return falla(app, j);
+  const r = S.resumen = j.datos; S.usuario = r.usuario; $('#yo').textContent = r.usuario.nombre + ' · ' + r.usuario.rol.replaceAll('_', ' '); pintarNav();
+  const p = r.presupuesto || {}; const cpe = r.contenidos_por_estado || {};
+  poner(app, h('h2', {}, 'Inicio'),
+    (r.avisos || []).map(a => h('div', { class: 'aviso' }, a)),
+    h('h3', {}, 'Pendientes'),
+    h('div', { class: 'tarjetas' },
+      h('div', { class: 'tarjeta click', onclick: () => ir('parametros') }, h('div', { class: 'grande' }, r.parametros_propuestos), 'parámetros propuestos esperan aprobación'),
+      h('div', { class: 'tarjeta click', onclick: () => ir('instrucciones') }, h('div', { class: 'grande' }, r.instrucciones_por_revisar), 'instrucciones interpretadas para revisar'),
+      h('div', { class: 'tarjeta click', onclick: () => ir('contenidos') }, h('div', { class: 'grande' }, r.derivados_sin_resolver), 'contenidos derivados a revisión técnica humana'),
+      h('div', { class: 'tarjeta click', onclick: () => ir('contenidos') }, h('div', { class: 'grande' }, (cpe.pendiente_aprobacion || 0) + (cpe.borrador || 0)), 'contenidos en borrador o por aprobar'),
+      h('div', { class: 'tarjeta click', onclick: () => ir('instrucciones') }, h('div', { class: 'grande' }, r.ideas_nuevas), 'ideas nuevas')),
+    h('h3', {}, 'Costos'),
+    h('div', { class: 'tarjetas' },
+      h('div', { class: 'tarjeta' }, h('div', { class: 'grande' }, usd(p.gastado_mes_usd)), 'IA este mes (corte en ', usd(p.limite_mes_usd), ')'),
+      h('div', { class: 'tarjeta' }, h('div', { class: 'grande' }, usd(p.gastado_etapa3_usd)), 'pruebas de la Etapa 3 (tope ', usd(p.limite_etapa3_usd), ')'),
+      h('div', { class: 'tarjeta' }, h('div', { class: 'grande' }, r.ejecuciones_n8n_mes), 'ejecuciones de n8n de ECAI este mes')),
+    h('p', { class: 'chico' }, 'Abrir o actualizar este panel no usa IA ni consulta sistemas externos: solo lee la base de ECAI.'));
+}
+
+async function contenidos(app) {
+  const j = await llamar('contenidos_listar'); if (!j.ok) return falla(app, j);
+  const filas = j.datos.map(c => h('tr', { class: 'click', onclick: () => ir('contenido', c.id) },
+    h('td', {}, '#' + c.id), h('td', {}, h('div', {}, c.asunto || c.tema), h('div', { class: 'chico' }, c.encargo ? [c.encargo.seccion, c.encargo.publico, c.encargo.nivel].filter(Boolean).join(' · ').replaceAll('_', ' ') : (c.publico || ''))),
+    h('td', {}, etiqueta(c.estado), c.derivado ? etiqueta('derivado a revisión humana', 'e-rechazado') : null, c.con_parametros_propuestos ? etiqueta('prueba: parámetros sin aprobar', 'e-propuesto') : null),
+    h('td', {}, c.revision_tecnica ? etiqueta(c.revision_tecnica) : '', c.revision_editorial ? h('div', { class: 'chico' }, 'Editorial ' + (c.revision_editorial.puntaje ?? '-')) : ''),
+    h('td', { class: 'chico' }, 'v' + c.version, h('br'), usd(c.costo_usd))));
+  poner(app, h('h2', {}, 'Contenidos'), h('table', {}, h('tr', {}, h('th', {}, ''), h('th', {}, 'Contenido'), h('th', {}, 'Estado'), h('th', {}, 'Revisiones'), h('th', {}, 'Versión')), filas));
+}
+
+async function contenido(app, id, version) {
+  const j = await llamar('contenido_ver', { id, version }); if (!j.ok || !j.datos) return falla(app, j.ok ? { error: 'No existe' } : j);
+  const c = j.datos, b = c.cuerpo || {}, em = b.email || {}, ar = b.articulo || {};
+  const cta = em.llamado_a_la_accion; const ctaTexto = cta && typeof cta === 'object' ? cta.texto : cta;
+  const paneles = {
+    'Email': () => h('div', { class: 'correo' },
+      h('div', { class: 'cab' }, h('div', {}, h('strong', {}, 'Asunto: '), em.asunto || ''), h('div', { class: 'chico' }, 'Vista previa: ', em.preheader || ''),
+        (em.asuntos_alternativos || []).length ? h('div', { class: 'chico' }, 'Alternativas: ', em.asuntos_alternativos.join(' / ')) : null),
+      h('div', { class: 'cuerpo' }, md(em.cuerpo), ctaTexto ? h('div', { class: 'cta' }, h('span', {}, ctaTexto)) : null,
+        cta && cta.destino ? h('div', { class: 'chico' }, 'Destino: ', cta.destino) : null)),
+    'Artículo': () => h('div', { class: 'articulo' }, h('h2', {}, ar.titulo || ''), ar.bajada ? h('p', { class: 'chico' }, ar.bajada) : null, md(ar.cuerpo),
+      (ar.llamados_secundarios || []).length ? [h('h3', {}, 'Llamados secundarios'), h('ul', {}, ar.llamados_secundarios.map(l => h('li', {}, (l.texto || '') + ' → ' + (l.destino || ''))))] : null),
+    'Recursos visuales': () => h('div', {}, h('div', { class: 'aviso' }, 'Son propuestas: todavía no existen las imágenes. Se marcan como pendientes de producción.'),
+      h('div', { class: 'tarjetas' }, (b.recursos_visuales || []).map(v => h('div', { class: 'visual' }, h('div', { class: 'tit' }, (v.tipo || 'recurso') + ' · ' + (v.ubicacion || '')),
+        h('div', {}, v.descripcion || ''), h('div', { class: 'chico' }, 'Para: ', v.objetivo || ''), etiqueta('pendiente de producción', 'e-pendiente'))))),
+    'Vinculaciones': () => h('div', {}, h('p', { class: 'chico' }, 'Sin precios, stock ni disponibilidad: el enlace a cada producto o categoría lo confirma una persona.'),
+      (b.vinculaciones || []).length ? h('table', {}, h('tr', {}, h('th', {}, 'Tipo'), h('th', {}, 'Referencia'), h('th', {}, 'Por qué'), h('th', {}, 'Dónde')),
+        b.vinculaciones.map(v => h('tr', {}, h('td', {}, v.tipo), h('td', {}, v.referencia), h('td', {}, v.justificacion), h('td', {}, v.ubicacion)))) : h('p', {}, 'Sin vinculaciones.'),
+      b.oportunidad_capacitacion && b.oportunidad_capacitacion.hay ? h('div', { class: 'tarjeta', style: 'margin-top:10px' }, h('strong', {}, 'Oportunidad de capacitación: '), b.oportunidad_capacitacion.tema || '', h('div', { class: 'chico' }, b.oportunidad_capacitacion.por_que || '')) : null),
+    'Fuentes': () => h('div', {}, h('ul', {}, (b.fuentes || []).map(f => h('li', {}, (f.editor || '') + ' — ', /^https:\/\//.test(f.url || '') ? h('a', { href: f.url, target: '_blank', rel: 'noopener noreferrer' }, f.titulo || f.url) : (f.titulo || '')))),
+      h('h3', {}, 'Afirmaciones técnicas'), h('ol', {}, (b.afirmaciones || []).map(a => h('li', {}, a.afirmacion, h('span', { class: 'chico' }, ' (fragmentos ' + (a.fragmento_ids || []).join(', ') + ')'))))),
+    'Revisiones': () => h('div', {}, (c.revisiones || []).map(r => h('div', { class: 'tarjeta', style: 'margin-bottom:10px' },
+      h('div', { class: 'fila' }, h('strong', {}, r.tipo === 'revision_editorial' ? 'Revisión editorial y de marketing' : 'Revisión técnica automática'), etiqueta(r.veredicto || '-'), h('span', { class: 'chico' }, 'Puntaje ' + (r.puntaje ?? '-'))),
+      r.resumen ? h('p', {}, r.resumen) : null, r.puntajes ? h('div', { class: 'chico' }, Object.entries(r.puntajes).map(([k, v]) => k.replaceAll('_', ' ') + ' ' + v).join(' · ')) : null,
+      r.ajuste_al_encargo ? h('div', { class: 'chico' }, 'Ajuste al encargo: ', Object.entries(r.ajuste_al_encargo).filter(([k]) => k !== 'comentario').map(([k, v]) => k.replaceAll('_', ' ') + ' ' + String(v).replaceAll('_', ' ')).join(' · ')) : null,
+      (r.hallazgos || []).map(x => h('div', { class: 'hallazgo ' + (x.gravedad || '') }, h('strong', {}, (x.gravedad || '') + ' · ' + String(x.tipo || '').replaceAll('_', ' ')), x.resolucion === 'requiere_evidencia_externa' ? etiqueta('necesita revisión humana', 'e-rechazado') : null, h('div', {}, x.problema || ''), x.sugerencia ? h('div', { class: 'chico' }, 'Sugerencia: ' + x.sugerencia) : null))))),
+    'Historial': () => h('div', {}, h('h3', {}, 'Versiones'), h('div', { class: 'fila' }, (c.versiones || []).map(v => h('button', { class: v.version === c.version ? 'primario' : '', onclick: () => contenido(app, id, v.version) }, 'v' + v.version))),
+      h('h3', {}, 'Decisiones'), (c.aprobaciones || []).length ? h('ul', {}, c.aprobaciones.map(a => h('li', {}, fecha(a.en) + ' · ' + a.por + ' (' + a.rol + '): ' + a.decision + ' v' + a.version + (a.invalidada ? ' (invalidada por una versión nueva)' : '') + (a.comentario ? ' — ' + a.comentario : '')))) : h('p', {}, 'Sin decisiones.'),
+      h('h3', {}, 'Configuración usada'), h('p', { class: 'chico' }, c.parametros_version || ''), c.ciclo ? h('div', { class: 'arbol' }, arbol({ fin: c.ciclo.fin, costo_usd: c.ciclo.costo_usd })) : null)
+  };
+  let pest = 'Email'; const zona = h('div');
+  const tabs = h('div', { class: 'pestanas' });
+  const pintar = () => { poner(tabs, ...Object.keys(paneles).map(k => h('button', { class: k === pest ? 'activo' : '', onclick: () => { pest = k; pintar(); } }, k))); poner(zona, paneles[pest]()); };
+  const enc = c.encargo || {};
+  const msg = h('div');
+  const decidir = async (decision) => {
+    const comentario = $('#coment') ? $('#coment').value : '';
+    if (decision !== 'aprobado' && !comentario.trim()) { poner(msg, h('div', { class: 'error' }, 'Escribí un comentario para pedir cambios o rechazar.')); return; }
+    const r = await llamar('contenido_decidir', { contenido_id: c.id, version: c.version, hash: c.hash, decision, comentario });
+    poner(msg, h('div', { class: r.ok ? 'ok' : 'error' }, r.ok ? 'Decisión registrada sobre la versión ' + c.version + '.' : r.error));
+  };
+  poner(app, 
+    h('div', { class: 'fila' }, h('button', { onclick: () => ir('contenidos') }, '← Contenidos'), h('h2', { style: 'margin:0' }, '#' + c.id + ' · ' + (em.asunto || c.tema))),
+    h('div', { class: 'fila', style: 'margin-top:8px' }, etiqueta(c.estado), enc.seccion ? etiqueta(enc.seccion, '') : null, enc.publico ? etiqueta(enc.publico, '') : null, enc.nivel ? etiqueta('nivel ' + enc.nivel, '') : null,
+      enc.objetivo ? etiqueta(enc.objetivo, '') : null, h('span', { class: 'chico' }, 'Versión ' + c.version + (c.es_ultima ? ' (última)' : ' (anterior)'))),
+    c.derivacion && !c.derivacion.resuelta ? h('div', { class: 'aviso' }, h('strong', {}, 'Derivado a revisión técnica humana: '), (c.derivacion.observaciones || []).map(o => o.problema).join(' · ')) : null,
+    (c.parametros_version || '').includes('propuesto') ? h('div', { class: 'aviso' }, 'Generado con parámetros todavía propuestos: sirve como prueba y no se puede aprobar para publicar.') : null,
+    tabs, zona,
+    puede('contenido_decidir') && c.es_ultima ? h('div', { class: 'tarjeta', style: 'margin-top:16px' }, h('h3', { style: 'margin-top:0' }, S.usuario.rol === 'revisor_tecnico' ? 'Revisión técnica humana' : 'Decisión'),
+      h('p', { class: 'chico' }, 'La decisión queda registrada con tu identidad y la huella exacta de la versión ' + c.version + '. Nada se envía ni se publica.'),
+      h('textarea', { id: 'coment', placeholder: 'Comentario (obligatorio para pedir cambios o rechazar)' }),
+      h('div', { class: 'fila', style: 'margin-top:8px' }, h('button', { class: 'verde', onclick: () => decidir('aprobado') }, 'Aprobar'), h('button', { onclick: () => decidir('cambios') }, 'Pedir cambios'), h('button', { class: 'rojo', onclick: () => decidir('rechazado') }, 'Rechazar')), msg) : null);
+  pintar();
+}
+
+async function instrucciones(app) {
+  const [ins, ideas] = await Promise.all([puede('instrucciones_listar') ? llamar('instrucciones_listar') : { ok: true, datos: [] }, llamar('ideas_listar')]);
+  const zona = h('div'); const msg = h('div');
+  const interpretar = async () => {
+    const texto = $('#txt').value.trim(); if (texto.length < 3) return;
+    poner(msg, h('div', { class: 'cargando' }, 'Interpretando con IA… (esto sí usa IA y se registra su costo)'));
+    const r = await llamar('instruccion_interpretar', { texto });
+    poner(msg, ); if (!r.ok) return poner(msg, h('div', { class: 'error' }, r.error));
+    poner(zona, propuesta(r.datos));
+  };
+  const idea = async () => {
+    const texto = $('#txt').value.trim(); if (texto.length < 3) return;
+    const r = await llamar('idea_crear', { texto }); poner(msg, h('div', { class: r.ok ? 'ok' : 'error' }, r.ok ? 'Idea guardada.' : r.error)); if (r.ok) $('#txt').value = '';
+  };
+  const pend = (ins.datos || []).filter(i => i.estado === 'interpretada');
+  poner(app, h('h2', {}, 'Ideas e instrucciones'),
+    h('div', { class: 'tarjeta' }, h('label', { for: 'txt' }, 'Escribí una idea o una instrucción estratégica'),
+      h('textarea', { id: 'txt', maxlength: '2000', placeholder: 'Por ejemplo: «En marzo priorizá contenidos de protección eléctrica para electricistas, con menos intensidad comercial»' }),
+      h('div', { class: 'fila', style: 'margin-top:8px' }, puede('instruccion_preparar') ? h('button', { class: 'primario', onclick: interpretar }, 'Convertir en propuesta') : null, h('button', { onclick: idea }, 'Guardar como idea')),
+      h('p', { class: 'chico' }, 'La instrucción se convierte en propuestas que tenés que aprobar. Nunca se ejecuta directamente.'), msg),
+    zona,
+    pend.length ? [h('h3', {}, 'Para revisar'), pend.map(i => propuesta(i))] : null,
+    h('h3', {}, 'Ideas'), (ideas.datos || []).length ? h('table', {}, h('tr', {}, h('th', {}, 'Idea'), h('th', {}, 'De'), h('th', {}, 'Estado'), h('th', {}, 'Fecha')),
+      ideas.datos.map(i => h('tr', {}, h('td', {}, i.texto), h('td', {}, i.propuesta_por), h('td', {}, etiqueta(i.estado, '')), h('td', { class: 'chico' }, fecha(i.creado_en))))) : h('p', { class: 'chico' }, 'Todavía no hay ideas.'),
+    (ins.datos || []).filter(i => i.estado !== 'interpretada').length ? [h('h3', {}, 'Historial de instrucciones'), h('table', {}, (ins.datos || []).filter(i => i.estado !== 'interpretada').map(i => h('tr', {}, h('td', {}, i.texto), h('td', {}, etiqueta(i.estado, '')), h('td', { class: 'chico' }, fecha(i.creado_en)))))] : null);
+}
+function propuesta(i) {
+  const it = i.interpretacion || {}; const val = (i.validacion || {}).cambios || []; const msg = h('div');
+  const caja = h('div', { class: 'tarjeta', style: 'margin:12px 0' }, h('div', { class: 'chico' }, 'Instrucción #' + i.id + ': «' + i.texto + '»'),
+    h('p', {}, h('strong', {}, 'Entendí: '), it.entendi || ''),
+    (it.cambios || []).map((c, k) => { const v = val[k] || {}; return h('div', { class: 'tarjeta', style: 'margin:8px 0' },
+      h('label', { style: 'display:flex;gap:8px;align-items:center;margin:0' }, h('input', { type: 'checkbox', 'data-n': k + 1, checked: v.valido, disabled: !v.valido, style: 'width:auto' }), h('strong', {}, c.clave), etiqueta(c.alcance === 'global' ? 'permanente' : c.alcance === 'temporal' ? 'temporal ' + (c.desde || '') + ' a ' + (c.hasta || '') : 'campaña ' + (c.campana || ''), '')),
+      h('div', {}, c.resumen || ''), h('div', { class: 'kv', style: 'margin-top:6px' }, h('span', { class: 'k' }, 'Antes'), h('span', {}, c.antes || ''), h('span', { class: 'k' }, 'Después'), h('span', {}, c.despues || '')),
+      v.valido ? null : h('div', { class: 'error' }, 'No se puede proponer: ' + (v.error || 'inválido'))); }),
+    (it.ideas || []).length ? [h('h3', {}, 'Ideas detectadas'), h('ul', {}, it.ideas.map(x => h('li', {}, x.texto || '')))] : null,
+    (it.no_aplicable || []).length ? h('div', { class: 'aviso' }, h('strong', {}, 'No se puede hacer: '), it.no_aplicable.join(' · ')) : null,
+    (it.preguntas || []).length ? h('div', { class: 'chico' }, 'Dudas: ', it.preguntas.join(' · ')) : null,
+    h('p', { class: 'chico' }, i.costo_usd ? 'Costo de la interpretación: ' + usd(i.costo_usd) : ''),
+    puede('instruccion_aplicar') ? h('div', { class: 'fila' }, h('button', { class: 'primario', onclick: async () => {
+      const sel = [...caja.querySelectorAll('input[type=checkbox]:checked')].map(x => Number(x.dataset.n));
+      const r = await llamar('instruccion_aplicar', { instruccion_id: i.id, seleccion: sel });
+      poner(msg, h('div', { class: r.ok ? 'ok' : 'error' }, r.ok ? 'Listo: ' + r.datos.propuestas.length + ' propuestas creadas. ' + r.datos.nota : r.error));
+    } }, 'Crear propuestas seleccionadas'), h('button', { onclick: async () => { const r = await llamar('instruccion_descartar', { instruccion_id: i.id }); poner(msg, h('div', { class: r.ok ? 'ok' : 'error' }, r.ok ? 'Descartada.' : r.error)); } }, 'Descartar')) : null, msg);
+  return caja;
+}
+
+async function parametros(app) {
+  const j = await llamar('parametros_ver'); if (!j.ok) return falla(app, j);
+  const grupos = {}; for (const p of j.datos.parametros) (grupos[p.grupo] = grupos[p.grupo] || []).push(p);
+  const nombresGrupo = { editorial: 'Editorial', negocio: 'Negocio y llamados a la acción', estrategia: 'Estrategia', revision: 'Evaluación', fuentes: 'Fuentes', ia: 'Modelos de IA', limites: 'Límites de costos e iteraciones', publicacion: 'Publicación' };
+  const R = j.datos.restricciones_inviolables || {};
+  poner(app, h('h2', {}, 'Parámetros'),
+    h('div', { class: 'aviso' }, h('strong', {}, 'Restricciones inviolables: '), 'ningún parámetro puede anularlas.', h('ul', {}, (R.reglas || []).map(x => h('li', {}, x)))),
+    Object.entries(grupos).map(([g, ps]) => [h('h3', {}, nombresGrupo[g] || g), ps.filter(p => p.versiones && p.versiones.length).map(tarjetaParametro)]));
+}
+function tarjetaParametro(p) {
+  const vig = p.versiones.filter(v => v.estado === 'vigente'); const prop = p.versiones.filter(v => v.estado === 'propuesto');
+  const det = h('div', { class: 'oculto' }); const msg = h('div');
+  const accion = async (a, datos) => { const r = await llamar(a, datos); poner(msg, h('div', { class: r.ok ? 'ok' : 'error' }, r.ok ? 'Hecho. ' + ((r.datos && r.datos.nota) || '') : r.error)); };
+  const base = vig.find(v => v.alcance === 'global') || vig[0];
+  return h('div', { class: 'tarjeta', style: 'margin-bottom:10px' },
+    h('div', { class: 'fila' }, h('strong', {}, p.nombre), h('span', { class: 'chico' }, p.clave), vig.length ? etiqueta('vigente', 'e-vigente') : etiqueta('sin versión vigente', 'e-propuesto'), prop.length ? etiqueta(prop.length + ' propuesta(s)', 'e-propuesto') : null),
+    h('div', { class: 'chico' }, p.descripcion, ' · Lo usan: ', (p.usado_por || []).join(', ').replaceAll('_', ' ')),
+    prop.map(v => h('div', { class: 'tarjeta', style: 'margin-top:8px;background:#fffdf6' },
+      h('div', { class: 'fila' }, h('strong', {}, 'Propuesta v' + v.version), etiqueta(v.alcance === 'global' ? 'permanente' : v.alcance === 'temporal' ? 'temporal ' + v.desde + ' a ' + v.hasta : 'campaña ' + v.campana, ''), h('span', { class: 'chico' }, 'de ' + v.propuesto_por)),
+      v.motivo ? h('div', { class: 'chico' }, v.motivo) : null,
+      base ? h('div', { style: 'margin-top:6px' }, h('div', { class: 'chico' }, 'Cambios respecto de la vigente v' + base.version + ':'), h('ul', { class: 'chico' }, cambios(base.valor, v.valor).slice(0, 12).map(x => h('li', {}, x.ruta + ': ' + corto(x.antes).slice(0, 120) + ' → ' + corto(x.despues).slice(0, 160))))) :
+        h('details', {}, h('summary', {}, 'Ver valor propuesto'), h('div', { class: 'arbol' }, arbol(v.valor))),
+      h('div', { class: 'fila', style: 'margin-top:8px' }, puede('parametro_aprobar') ? h('button', { class: 'verde', onclick: () => accion('parametro_aprobar', { clave: p.clave, version: v.version }) }, 'Aprobar') : null,
+        puede('parametro_rechazar') ? h('button', { class: 'rojo', onclick: () => accion('parametro_rechazar', { clave: p.clave, version: v.version, motivo: prompt('Motivo del rechazo (opcional)') || '' }) }, 'Rechazar') : null))),
+    h('div', { class: 'fila', style: 'margin-top:8px' }, h('button', { onclick: () => det.classList.toggle('oculto') }, 'Ver valor vigente e historial')),
+    det.append(
+      vig.map(v => h('div', { style: 'margin-top:8px' }, h('strong', {}, 'Vigente v' + v.version + ' (' + v.alcance + ')'), h('span', { class: 'chico' }, ' aprobada por ' + (v.aprobado_por || '-') + ' ' + fecha(v.aprobado_en)), h('div', { class: 'arbol' }, arbol(v.valor)))),
+      h('h3', {}, 'Historial'), h('table', {}, p.versiones.map(v => h('tr', {}, h('td', {}, 'v' + v.version), h('td', {}, etiqueta(v.estado)), h('td', { class: 'chico' }, v.alcance + (v.campana ? ' ' + v.campana : '') + (v.desde ? ' ' + v.desde + '→' + v.hasta : '')),
+        h('td', { class: 'chico' }, v.motivo || ''), h('td', {}, puede('parametro_revertir') && v.estado !== 'vigente' && v.estado !== 'propuesto' ? h('button', { onclick: () => accion('parametro_revertir', { clave: p.clave, a_version: v.version }) }, 'Volver a esta') : null))))) || det, msg);
+}
+
+async function calendario(app) {
+  const j = await llamar('calendario_ver'); if (!j.ok) return falla(app, j);
+  poner(app, h('h2', {}, 'Calendario editorial'), h('div', { class: 'aviso' }, j.datos.nota),
+    h('table', {}, h('tr', {}, h('th', {}, 'Fecha'), h('th', {}, 'Contenido'), h('th', {}, 'Sección y público'), h('th', {}, 'Estado')),
+      j.datos.items.map(i => h('tr', { class: 'click', onclick: () => ir('contenido', i.id) }, h('td', {}, i.fecha), h('td', {}, '#' + i.id + ' ' + i.tema), h('td', { class: 'chico' }, [i.seccion, i.publico].filter(Boolean).join(' · ').replaceAll('_', ' ')), h('td', {}, etiqueta(i.estado))))));
+}
+async function aprendizajes(app) {
+  const j = await llamar('aprendizajes_ver'); if (!j.ok) return falla(app, j);
+  const por = {}; for (const m of j.datos) (por[m.naturaleza] = por[m.naturaleza] || []).push(m);
+  poner(app, h('h2', {}, 'Aprendizajes del sistema'), h('div', { class: 'aviso' }, 'Los aprendizajes son orientativos: no se convierten en reglas editoriales sin tu aprobación.'),
+    Object.entries(por).map(([n, ms]) => [h('h3', {}, n.charAt(0).toUpperCase() + n.slice(1) + 's (' + ms.length + ')'),
+      h('table', {}, ms.map(m => h('tr', {}, h('td', {}, m.contenido), h('td', { class: 'chico' }, m.tipo, h('br'), m.confianza ? 'confianza ' + m.confianza : ''), h('td', {}, etiqueta(m.uso === 'regla_aprobada' ? 'regla aprobada' : 'orientativo', ''))))) ]));
+}
+async function costos(app) {
+  const j = await llamar('costos_ver'); if (!j.ok) return falla(app, j);
+  const d = j.datos, p = d.presupuesto || {}, n = d.neon || {};
+  const tabla = (titulo, filas, cols) => [h('h3', {}, titulo), filas.length ? h('table', {}, h('tr', {}, cols.map(c => h('th', {}, c[1]))), filas.map(f => h('tr', {}, cols.map(c => h('td', {}, c[2] ? c[2](f[c[0]]) : f[c[0]]))))) : h('p', { class: 'chico' }, 'Sin datos.')];
+  poner(app, h('h2', {}, 'Resultados y costos'),
+    h('div', { class: 'tarjetas' }, h('div', { class: 'tarjeta' }, h('div', { class: 'grande' }, usd(p.gastado_mes_usd)), 'IA este mes · corte ', usd(p.limite_mes_usd)),
+      h('div', { class: 'tarjeta' }, h('div', { class: 'grande' }, usd(p.gastado_etapa3_usd)), 'pruebas Etapa 3 · tope ', usd(p.limite_etapa3_usd)),
+      h('div', { class: 'tarjeta' }, h('div', { class: 'grande' }, (d.interfaz_30_dias || {}).pedidos || 0), 'pedidos a este panel en 30 días (', (d.interfaz_30_dias || {}).con_ia || 0, ' con IA)'),
+      h('div', { class: 'tarjeta' }, h('div', { class: 'grande' }, (n.tamano_schema_ecai_mb || 0) + ' MB'), 'datos de ECAI en Neon · ', n.segundos_de_ejecucion_30_dias || 0, ' s de ejecución en 30 días')),
+    tabla('IA por modelo (mes)', d.ia_por_modelo_mes || [], [['modelo', 'Modelo'], ['llamadas', 'Llamadas'], ['usd', 'Costo', usd]]),
+    tabla('IA por agente (mes)', d.ia_por_agente_mes || [], [['agente', 'Agente'], ['llamadas', 'Llamadas'], ['usd', 'Costo', usd]]),
+    tabla('IA por workflow (mes)', d.ia_por_workflow_mes || [], [['workflow', 'Workflow'], ['llamadas', 'Llamadas'], ['usd', 'Costo', usd]]),
+    tabla('Ejecuciones de n8n por workflow (30 días)', d.n8n_por_workflow_30_dias || [], [['workflow', 'Workflow'], ['ejecuciones', 'Ejecuciones'], ['con_error', 'Con error']]),
+    h('p', { class: 'chico' }, n.nota || ''), h('p', { class: 'chico' }, 'Los resultados de campañas (clics únicos y bajas por versión de estrategia) aparecen cuando haya envíos aprobados.'));
+}
+async function actividad(app) {
+  const j = await llamar('eventos_ver'); if (!j.ok) return falla(app, j);
+  poner(app, h('h2', {}, 'Actividad (registro de acciones)'), h('table', {}, h('tr', {}, h('th', {}, 'Cuándo'), h('th', {}, 'Usuario'), h('th', {}, 'Acción'), h('th', {}, 'Resultado'), h('th', {}, 'IP')),
+    j.datos.map(e => h('tr', {}, h('td', { class: 'chico' }, fecha(e.en)), h('td', {}, e.usuario || '-'), h('td', {}, e.accion), h('td', {}, e.ok ? etiqueta('ok', 'e-vigente') : etiqueta(e.codigo || 'falló', 'e-rechazado')), h('td', { class: 'chico' }, e.ip || '')))));
+}
+
+async function iniciar() {
+  $('#salir').classList.remove('oculto');
+  await ir('inicio');
+}
+$('#salir').addEventListener('click', async () => { try { await llamar('cerrar_sesion'); } catch (e) {} cerrarLocal(); pantallaLogin(''); });
+if (S.token) iniciar().catch(() => pantallaLogin('')); else pantallaLogin('');
+</script>
+</body>
+</html>
