@@ -453,6 +453,70 @@ BEGIN
   ASSERT (SELECT count(*) FROM ecai.parametros_catalogo WHERE pedido_17) = 18, 'los 17 pedidos (extensión usa dos claves: email y artículo)';
   ASSERT (ecai.prompt_obtener('revisor.contenido')->>'version')::int >= 2, 'revisor técnico v2';
   RAISE NOTICE 'PASS 28 fase C';
+  -- 29. Fase D: interfaz (usuarios, sesiones, permisos, auditoría, lenguaje natural)
+  DECLARE o text := 'https://ernst.app.n8n.cloud'; cod text; lg jsonb; tk text; cs text; i int; ins bigint;
+  BEGIN
+    cod := ecai.ui_usuario_alta('prueba.admin', 'Prueba', 'Gustavo', 'administrador', true);
+    ASSERT (ecai.ui_activar('prueba.admin', 'codigo-malo', 'una contraseña larga', '10.0.0.1', o)->>'ok')::boolean = false, 'código inválido';
+    ASSERT (ecai.ui_activar('prueba.admin', cod, 'corta', '10.0.0.1', o)->>'codigo') = 'password_debil', 'contraseña débil';
+    ASSERT (ecai.ui_activar('prueba.admin', cod, 'una contraseña larga', '10.0.0.1', o)->>'ok')::boolean, 'activación';
+    ASSERT (ecai.ui_activar('prueba.admin', cod, 'otra contraseña larga', '10.0.0.1', o)->>'ok')::boolean = false, 'código de un solo uso';
+    ASSERT ecai.ui_login('prueba.admin', 'una contraseña larga', '10.0.0.1', 'https://otro.sitio')->>'codigo' = 'origen', 'origen ajeno rechazado';
+    lg := ecai.ui_login('prueba.admin', 'una contraseña larga', '10.0.0.1', o);
+    ASSERT (lg->>'ok')::boolean AND length(lg->>'token') = 64, 'login';
+    tk := lg->>'token'; cs := lg->>'csrf';
+    ASSERT (SELECT count(*) FROM ecai.ui_sesiones WHERE token_hash = tk) = 0, 'el token no se guarda en claro';
+    ASSERT (ecai.api(tk, cs, 'resumen', '{}', '10.0.0.1', o)->>'ok')::boolean, 'resumen';
+    ASSERT ecai.api(tk, 'csrf-malo', 'resumen', '{}', '10.0.0.1', o)->>'codigo' = 'csrf', 'csrf';
+    ASSERT ecai.api('token-malo', cs, 'resumen', '{}', '10.0.0.1', o)->>'codigo' = 'sesion', 'sesión inválida';
+    ASSERT ecai.api(tk, cs, 'resumen', '{}', '10.0.0.1', NULL)->>'codigo' = 'origen', 'sin origen';
+    ASSERT ecai.api(tk, cs, 'ejecutar_workflow', '{"id": "x"}', '10.0.0.1', o)->>'codigo' = 'permiso', 'acción fuera de la lista';
+    ASSERT jsonb_array_length(ecai.api(tk, cs, 'contenidos_listar', '{}', '10.0.0.1', o)->'datos') >= 0, 'lista de contenidos';
+    ASSERT ecai.api(tk, cs, 'parametros_ver', '{}', '10.0.0.1', o)->'datos'->'restricciones_inviolables' ? 'reglas', 'parámetros con restricciones';
+    ASSERT ecai.api(tk, cs, 'costos_ver', '{}', '10.0.0.1', o)->'datos' ? 'neon', 'costos con Neon';
+    -- lenguaje natural: con presupuesto bloqueado no se llama a la IA
+    ASSERT ecai.api(tk, cs, 'instruccion_preparar', '{"texto": "probar bloqueo"}', '10.0.0.1', o)->>'codigo' = 'regla' OR NOT (ecai.presupuesto_estado(NULL)->>'bloqueado')::boolean, 'presupuesto bloqueado frena el intérprete';
+    UPDATE ecai.config SET valor = '1000' WHERE clave IN ('limite_costo_mensual_usd', 'limite_costo_ejecucion_usd');
+    UPDATE ecai.config SET valor = jsonb_set(valor, '{usd}', '1000') WHERE clave = 'presupuesto.etapa3_pruebas';
+    -- lenguaje natural: la interpretación se valida y solo crea propuestas
+    lg := ecai.api(tk, cs, 'instruccion_preparar', '{"texto": "En enero priorizá protección para electricistas"}', '10.0.0.1', o);
+    ins := (lg->'datos'->>'instruccion_id')::bigint;
+    ASSERT lg->'datos'->'catalogo' IS NOT NULL, 'catálogo para el intérprete: ' || lg::text;
+    lg := ecai.ui_instruccion_guardar(ins, jsonb_build_object('cambios', jsonb_build_array(
+            jsonb_build_object('clave', 'estrategia.prioridades_tematicas', 'alcance', 'temporal', 'desde', '2027-01-01', 'hasta', '2027-01-31', 'resumen', 'enero: protección',
+                               'valor_nuevo', '{"temas": [{"tema": "protección eléctrica", "prioridad": "alta"}]}'::jsonb),
+            jsonb_build_object('clave', 'seguridad.prestashop', 'alcance', 'global', 'valor_nuevo', '{"permitir": true}'::jsonb),
+            jsonb_build_object('clave', 'correccion.limites', 'alcance', 'global', 'valor_nuevo', '{"max_rondas_correccion": 10}'::jsonb)),
+          'ideas', '[{"texto": "Curso abierto sobre tableros"}]'::jsonb), 0.01);
+    ASSERT (lg->'datos'->'validacion'->'cambios'->0->>'valido')::boolean, 'cambio válido';
+    ASSERT NOT (lg->'datos'->'validacion'->'cambios'->1->>'valido')::boolean, 'clave inexistente inválida';
+    ASSERT NOT (lg->'datos'->'validacion'->'cambios'->2->>'valido')::boolean, 'techo inviolable';
+    lg := ecai.api(tk, cs, 'instruccion_aplicar', jsonb_build_object('instruccion_id', ins, 'seleccion', '[1]'::jsonb), '10.0.0.1', o);
+    ASSERT (lg->>'ok')::boolean AND jsonb_array_length(lg->'datos'->'propuestas') = 2, 'aplica 1 cambio y 1 idea';
+    ASSERT (SELECT estado FROM ecai.parametros_estrategia WHERE clave = 'estrategia.prioridades_tematicas' ORDER BY version DESC LIMIT 1) = 'propuesto', 'queda propuesto';
+    ASSERT ecai.api(tk, cs, 'instruccion_aplicar', jsonb_build_object('instruccion_id', ins, 'seleccion', '[3]'::jsonb), '10.0.0.1', o)->>'codigo' = 'regla', 'no se aplica dos veces';
+    -- rol consulta: solo ver
+    cod := ecai.ui_usuario_alta('prueba.consulta', 'Consulta', 'Nadie', 'consulta', true);
+    PERFORM ecai.ui_activar('prueba.consulta', cod, 'contraseña de consulta', '10.0.0.2', o);
+    lg := ecai.ui_login('prueba.consulta', 'contraseña de consulta', '10.0.0.2', o);
+    ASSERT ecai.api(lg->>'token', lg->>'csrf', 'parametro_aprobar', '{"clave": "editorial.secciones", "version": 1}', '10.0.0.2', o)->>'codigo' = 'permiso', 'consulta no aprueba';
+    ASSERT ecai.api(lg->>'token', lg->>'csrf', 'costos_ver', '{}', '10.0.0.2', o)->>'codigo' = 'permiso', 'consulta no ve costos';
+    -- intentos reiterados: 5 fallos bloquean al usuario aunque después ponga bien la contraseña
+    FOR i IN 1..5 LOOP PERFORM ecai.ui_login('prueba.consulta', 'mal', '10.0.0.3', o); END LOOP;
+    ASSERT ecai.ui_login('prueba.consulta', 'contraseña de consulta', '10.0.0.4', o)->>'codigo' = 'bloqueado', 'bloqueo por usuario';
+    FOR i IN 1..20 LOOP PERFORM ecai.ui_login('x' || i, 'mal', '10.0.0.9', o); END LOOP;
+    ASSERT ecai.ui_login('prueba.admin', 'una contraseña larga', '10.0.0.9', o)->>'codigo' = 'bloqueado', 'bloqueo por IP';
+    -- aprobación atada a identidad y versión: via API, con la persona del usuario
+    lg := ecai.api(tk, cs, 'parametro_aprobar', '{"clave": "estrategia.frecuencia", "version": 1}', '10.0.0.1', o);
+    ASSERT (lg->>'ok')::boolean AND (SELECT aprobado_por FROM ecai.parametros_estrategia WHERE clave = 'estrategia.frecuencia' AND version = 1) = 'Gustavo', 'aprobado con la identidad del usuario';
+    ASSERT ecai.api(tk, cs, 'contenido_decidir', '{"contenido_id": 999999, "version": 1, "hash": "x", "decision": "aprobado"}', '10.0.0.1', o)->>'ok' = 'false', 'decisión inválida no rompe';
+    ASSERT (SELECT count(*) FROM ecai.ui_eventos WHERE usuario = 'prueba.admin') >= 10, 'todo queda registrado';
+    ASSERT NOT has_table_privilege('ecai_rw', 'ecai.ui_usuarios', 'SELECT'), 'la app no lee la tabla de usuarios';
+    ASSERT NOT has_function_privilege('ecai_rw', 'ecai.ui_usuario_alta(text, text, text, text, boolean)', 'EXECUTE'), 'la app no da de alta usuarios';
+    PERFORM ecai.api(tk, cs, 'cerrar_sesion', '{}', '10.0.0.1', o);
+    ASSERT ecai.api(tk, cs, 'resumen', '{}', '10.0.0.1', o)->>'codigo' = 'sesion', 'sesión cerrada';
+  END;
+  RAISE NOTICE 'PASS 29 fase D interfaz';
 END $$;
 
 ROLLBACK;
