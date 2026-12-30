@@ -343,6 +343,31 @@ BEGIN
   ASSERT jsonb_array_length(ecai.fuentes_buscar('disyuntor')) >= 1, 'sinónimo disyuntor encuentra diferencial';
   ASSERT jsonb_array_length(ecai.fuentes_buscar('')) = 0, 'consulta vacía';
   RAISE NOTICE 'PASS 26 búsqueda por relevancia';
+  -- 27. Parámetros versionados y calidad editorial
+  ASSERT ecai.parametros_vigentes()->'editorial.extension_email'->'valor'->'consumidor final'->>'max' = '250', 'extensión vigente';
+  ASSERT NOT ecai.parametros_vigentes() ? 'editorial.secciones_identidad', 'propuesta no vigente';
+  ASSERT ecai.parametros_vigentes(CURRENT_DATE, NULL, true)->'editorial.secciones_identidad'->>'estado' = 'propuesto', 'propuesta visible en pruebas';
+  PERFORM ecai.parametro_proponer('editorial.extension_email', '{"consumidor final": {"min": 120, "max": 200}}', 'investigador', 'prueba');
+  ASSERT ecai.parametros_vigentes()->'editorial.extension_email'->>'version' = '1', 'propuesta de la IA no cambia la vigente';
+  BEGIN
+    PERFORM ecai.parametro_aprobar('editorial.extension_email', 2, 'investigador');
+    RAISE EXCEPTION 'debió exigir aprobador';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  PERFORM ecai.parametro_aprobar('editorial.extension_email', 2, 'Gustavo');
+  ASSERT ecai.parametros_vigentes()->'editorial.extension_email'->>'version' = '2', 'aprobada pasa a vigente';
+  ASSERT (SELECT estado FROM ecai.parametros_estrategia WHERE clave = 'editorial.extension_email' AND version = 1) = 'reemplazado', 'anterior reemplazada';
+  PERFORM ecai.parametro_proponer('editorial.extension_email', '{"consumidor final": {"min": 100, "max": 150}}', 'Gustavo', 'temporal', 'estrategico', 'temporal', CURRENT_DATE - 1, CURRENT_DATE + 1);
+  PERFORM ecai.parametro_aprobar('editorial.extension_email', 3, 'Gustavo');
+  ASSERT ecai.parametros_vigentes()->'editorial.extension_email'->>'version' = '3', 'temporal tiene precedencia';
+  ASSERT ecai.parametros_vigentes(CURRENT_DATE + 5)->'editorial.extension_email'->>'version' = '2', 'fuera de fecha vuelve la global';
+  ASSERT ecai.prompt_obtener('revisor.editorial')->>'modelo' <> ecai.prompt_obtener('redactor.contenido')->>'modelo', 'revisor editorial independiente';
+  ASSERT ecai.prompt_obtener('redactor.contenido')->>'version' = '2', 'redactor v2 activo';
+  ASSERT ecai.parametros_huella(ecai.parametros_vigentes()) LIKE 'parametros %', 'huella';
+  r := ecai.ejecucion_iniciar('t27', 'x');
+  PERFORM ecai.ejecucion_cerrar((r->>'ejecucion_id')::uuid, '{"a":1}');
+  ASSERT ecai.ejecucion_cerrar((r->>'ejecucion_id')::uuid, '{"b":2}') ? 'costo_usd', 'cierre tolerante dos veces';
+  RAISE NOTICE 'PASS 27 parámetros y calidad editorial';
 END $$;
 
 ROLLBACK;
