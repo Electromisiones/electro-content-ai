@@ -52,3 +52,13 @@ La IA puede **recomendar** cambios a partir de los resultados, con la evidencia 
 - **Presupuesto:** US$ 5 para las pruebas de la etapa; corte preventivo mensual de US$ 18.
 
 Propuesta técnica de herramientas: https://claude.ai/artifact/3kcNxENgSK6dLdHpiG1Bj4
+
+## Decisiones de Gustavo del 2026-12-30 (versión 2 de los correos)
+
+- **Parámetros independientes:** sección editorial, público, nivel técnico y objetivo se configuran por separado. Ninguna sección es exclusiva de un público. Cada una de las 9 secciones tiene identidad, tono, propósito y formatos propios.
+- **Vinculación con el negocio configurable:** productos, categorías, documentación, videos, capacitaciones, asesores o artículos. No todo contenido educativo lleva productos ni promociones.
+- **Corrección automática:** hasta 2 rondas, US$ 0,40 por contenido, umbral editorial 4 de 5. Si una observación no se resuelve por falta de evidencia, el ciclo se corta y pasa a revisión humana, sin inventar información y sin permitir la publicación.
+- **17 parámetros dinámicos** (identidad de secciones, público, nivel, extensión, creatividad, profundidad, intensidad comercial, llamado a la acción, visuales, mezcla, prioridades, frecuencia, objetivos, criterios de evaluación, fuentes, modelos, límites). Son permanentes, temporales o de campaña, versionados, recuperables y comparables. La IA recomienda y no decide.
+- **Academia Electro Misiones** como parte del ecosistema (contexto estratégico; sin integración por ahora): ver [roadmap.md](roadmap.md#academia-electro-misiones).
+- **Objetivo estratégico:** no es automatizar Mailchimp, sino hacer de Electro Misiones un referente nacional en electricidad, con un ecosistema de contenidos, conocimiento, capacitación y relaciones comerciales que aprende y mejora.
+- Plan de las fases C y D: [etapa-3/plan-fases-c-d.md](etapa-3/plan-fases-c-d.md).

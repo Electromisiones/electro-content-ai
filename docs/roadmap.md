@@ -61,3 +61,30 @@ El historial de Mailchimp es casi todo promocional, así que no alcanza para des
 - **Pedido por:** Gustavo, 2026-12-24.
 - **Estado:** documentado como requisito de arquitectura ([arquitectura.md](arquitectura.md#gestión-dinámica-de-parámetros)). No interrumpe la etapa actual; se construye junto con las herramientas y agentes de la etapa siguiente.
 - **Resumen:** los parámetros de la estrategia y de la línea editorial (prioridades temáticas, públicos, frecuencia, tono, formatos, distribución de contenidos) se cambian sin tocar workflows ni código, también con instrucciones en lenguaje natural, de forma permanente, temporal o solo para una campaña. Todo cambio queda versionado, se puede comparar y revertir, y los cambios estratégicos requieren aprobación humana. La IA puede recomendar cambios a partir de los resultados, pero nunca modificar la estrategia por su cuenta.
+
+## Academia Electro Misiones
+
+- **Pedido por:** Gustavo, 2026-12-30.
+- **Estado:** contexto estratégico. **No** integrar ni consultar la Academia de forma automática todavía.
+- **Sección pública:** https://academia.electromisiones.com.ar/course/index.php?categoryid=41. El resto es capacitación interna de colaboradores y no se usa como contenido público.
+- **Roles:**
+  - fuente de conocimiento técnico autorizado;
+  - fuente de ideas educativas;
+  - destino de llamados a la acción (correo → artículo ampliado → capacitación);
+  - posicionamiento, fidelización y comunidad;
+  - detección de temas para nuevas capacitaciones, propuestas por el investigador;
+  - canal complementario de la estrategia editorial.
+- **Objetivo configurable:** inscripciones a capacitaciones.
+- **A futuro, con aprobación:**
+  - indicadores de inscripción, participación y finalización;
+  - intereses de los públicos a partir de la Academia, respetando permisos y consentimiento.
+  
+  Para leer la Academia hay que habilitar expresamente ese subdominio, porque `electromisiones.com.ar` está bloqueado como fuente.
+
+## Vinculación con el negocio (pedido el 2026-12-30)
+
+Productos relacionados, categorías del ecommerce, documentación descargable, videos, capacitaciones, consultas a asesores y artículos complementarios, siempre según `negocio.intensidad_comercial`. Sin acceso a PrestaShop. Los productos se completan con la exportación del catálogo o con una lectura autorizada de la copia en Neon.
+
+## Interfaz de gestión (Fase D)
+
+Página privada para proponer ideas en lenguaje natural, dar instrucciones, modificar parámetros, ver el calendario, revisar, pedir cambios, aprobar o rechazar, y consultar aprendizajes, resultados y costos. Plan en [etapa-3/plan-fases-c-d.md](etapa-3/plan-fases-c-d.md).
