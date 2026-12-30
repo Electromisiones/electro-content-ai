@@ -160,8 +160,11 @@ function pantallaLogin(msg) {
       h('div', { class: 'fila', style: 'margin-top:14px' }, h('button', { class: 'primario', onclick: enviar }, modo === 'login' ? 'Ingresar' : 'Activar'),
         h('button', { onclick: () => { modo = modo === 'login' ? 'activar' : 'login'; msg = ''; pintar(); } }, modo === 'login' ? 'Tengo un código de activación' : 'Volver')));
   };
+  let enviando = false;
   const enviar = async () => {
+    if (enviando) return;
     const u = $('#u').value.trim(), p = $('#p').value;
+    enviando = true; caja.querySelectorAll('button').forEach(b => { b.disabled = true; });
     try {
       if (modo === 'activar') {
         const j = await llamar('activar', {}, { usuario: u, codigo: $('#c').value.trim(), password: p });
@@ -173,6 +176,7 @@ function pantallaLogin(msg) {
       S.token = j.token; S.csrf = j.csrf; S.usuario = j.usuario;
       iniciar();
     } catch (e) { if (e.message !== 'sesion') { msg = 'No se pudo conectar'; pintar(); } }
+    finally { enviando = false; caja.querySelectorAll('button').forEach(b => { b.disabled = false; }); }
   };
   pintar(); app.append(caja);
 }
