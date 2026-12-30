@@ -456,7 +456,7 @@ BEGIN
   -- 29. Fase D: interfaz (usuarios, sesiones, permisos, auditoría, lenguaje natural)
   DECLARE o text := 'https://ernst.app.n8n.cloud'; cod text; lg jsonb; tk text; cs text; i int; ins bigint;
   BEGIN
-    cod := ecai.ui_usuario_alta('prueba.admin', 'Prueba', 'Gustavo', 'administrador', true);
+    cod := ecai.ui_usuario_alta('prueba.admin', 'Prueba', 'Gustavo', 'administrador', false);
     ASSERT (ecai.ui_activar('prueba.admin', 'codigo-malo', 'una contraseña larga', '10.0.0.1', o)->>'ok')::boolean = false, 'código inválido';
     ASSERT (ecai.ui_activar('prueba.admin', cod, 'corta', '10.0.0.1', o)->>'codigo') = 'password_debil', 'contraseña débil';
     ASSERT (ecai.ui_activar('prueba.admin', cod, 'una contraseña larga', '10.0.0.1', o)->>'ok')::boolean, 'activación';
@@ -517,6 +517,48 @@ BEGIN
     ASSERT ecai.api(tk, cs, 'resumen', '{}', '10.0.0.1', o)->>'codigo' = 'sesion', 'sesión cerrada';
   END;
   RAISE NOTICE 'PASS 29 fase D interfaz';
+  -- 30. Endurecimiento (025): usuarios de prueba, simultaneidad, cierre de sesiones
+  DECLARE o text := 'https://ernst.app.n8n.cloud'; cod text; lg jsonb; tk text; cs text; real jsonb; prb jsonb; x jsonb;
+  BEGIN
+    cod := ecai.ui_usuario_alta('prueba.t30', 'Prueba', 'Prueba T30', 'administrador', true);
+    PERFORM ecai.ui_activar('prueba.t30', cod, 'clave larga del test treinta', '10.3.0.1', o);
+    lg := ecai.ui_login('prueba.t30', 'clave larga del test treinta', '10.3.0.1', o); tk := lg->>'token'; cs := lg->>'csrf';
+    INSERT INTO ecai.aprobadores (persona, rol, alcance, alta_por) VALUES ('Prueba T30', 'aprobador', '{contenido}', 'test');
+    real := ecai.contenido_version_guardar('{"tipo":"borrador","tema":"real t30","cuerpo":{"asunto":"r"},"creado_por":"redactor"}');
+    prb := ecai.contenido_version_guardar('{"tipo":"borrador","tema":"prueba t30","cuerpo":{"asunto":"<script>alert(1)</script>"},"creado_por":"redactor"}');
+    UPDATE ecai.contenidos SET lote = 'prueba_seguridad' WHERE id = (prb->>'contenido_id')::bigint;
+    x := ecai.api(tk, cs, 'parametro_aprobar', '{"clave": "editorial.secciones", "version": 1}', '10.3.0.1', o); ASSERT x->>'codigo' = 'permiso', 'prueba no aprueba parámetros: ' || x::text || coalesce(lg::text,'');
+    ASSERT ecai.api(tk, cs, 'parametro_proponer', '{"clave": "estrategia.frecuencia", "valor": {}}', '10.3.0.1', o)->>'codigo' = 'permiso', 'prueba no propone parámetros';
+    ASSERT ecai.api(tk, cs, 'contenido_decidir', jsonb_build_object('contenido_id', real->>'contenido_id', 'version', 1, 'hash', real->>'hash', 'decision', 'aprobado'), '10.3.0.1', o)->>'codigo' = 'permiso', 'prueba no decide contenidos reales';
+    BEGIN
+      PERFORM ecai.contenido_decidir((real->>'contenido_id')::bigint, 1, real->>'hash', 'Prueba T30', 'aprobador', 'aprobado');
+      RAISE EXCEPTION 'la función también debía frenar a la persona de prueba';
+    EXCEPTION WHEN insufficient_privilege THEN NULL;
+    END;
+    BEGIN
+      PERFORM ecai.contenido_decidir((prb->>'contenido_id')::bigint, 1, prb->>'hash', 'Gustavo', 'aprobador', 'aprobado');
+      RAISE EXCEPTION 'un usuario real no debía decidir sobre el contenido de prueba';
+    EXCEPTION WHEN check_violation THEN NULL;
+    END;
+    x := ecai.api(tk, cs, 'contenido_decidir', jsonb_build_object('contenido_id', prb->>'contenido_id', 'version', 1, 'hash', prb->>'hash', 'decision', 'aprobado'), '10.3.0.1', o);
+    ASSERT (x->>'ok')::boolean, 'prueba decide sobre el contenido de prueba: ' || x::text;
+    ASSERT ecai.api(tk, cs, 'contenido_decidir', jsonb_build_object('contenido_id', prb->>'contenido_id', 'version', 1, 'hash', prb->>'hash', 'decision', 'rechazado', 'comentario', 'x'), '10.3.0.1', o)->>'ok' = 'false', 'una sola decisión por versión';
+    ASSERT (SELECT count(*) FROM ecai.aprobaciones WHERE objeto_id = prb->>'contenido_id') = 1, 'una aprobación registrada';
+    UPDATE ecai.config SET valor = '1000' WHERE clave IN ('limite_costo_mensual_usd', 'limite_costo_ejecucion_usd');
+    ASSERT (ecai.api(tk, cs, 'instruccion_preparar', '{"texto": "primera"}', '10.3.0.1', o)->>'ok')::boolean, 'primera interpretación';
+    ASSERT ecai.api(tk, cs, 'instruccion_preparar', '{"texto": "segunda simultánea"}', '10.3.0.1', o)->>'codigo' = 'regla', 'una interpretación en curso por usuario';
+    ASSERT (ecai.api(tk, cs, 'idea_crear', '{"texto": "x''); DROP TABLE ecai.ideas; --"}', '10.3.0.1', o)->>'ok')::boolean, 'texto con SQL se guarda literal';
+    ASSERT to_regclass('ecai.ideas') IS NOT NULL, 'la tabla sigue';
+    ASSERT NOT has_function_privilege('ecai_rw', 'ecai.api_base(text, text, text, jsonb, text, text)', 'EXECUTE'), 'la app no llama a la base sin controles';
+    ASSERT NOT has_function_privilege('ecai_rw', 'ecai.ui_usuario_baja(text)', 'EXECUTE'), 'la app no da de baja usuarios';
+    PERFORM ecai.ui_usuario_baja('prueba.t30');
+    ASSERT ecai.api(tk, cs, 'resumen', '{}', '10.3.0.1', o)->>'codigo' = 'sesion', 'baja invalida la sesión';
+    ASSERT (SELECT count(*) FROM ecai.ui_sesiones WHERE usuario = 'prueba.t30' AND cerrada_en IS NULL) = 0, 'sesiones cerradas';
+    ASSERT (ecai.ui_login('prueba.t30', 'clave larga del test treinta', '10.3.0.1', o)->>'ok')::boolean = false, 'usuario dado de baja no entra';
+  END;
+  ASSERT ecai.ui_red('160.79.106.25') = ecai.ui_red('160.79.106.246'), 'misma red /24';
+  ASSERT ecai.ui_red('160.79.106.25') <> ecai.ui_red('160.79.107.25'), 'otra red';
+  RAISE NOTICE 'PASS 30 endurecimiento interfaz';
 END $$;
 
 ROLLBACK;

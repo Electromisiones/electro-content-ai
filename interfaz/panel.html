@@ -75,8 +75,9 @@ tr.click { cursor:pointer; } tr.click:hover td { background:#fafcff; }
 <main id="app"><div class="cargando">Cargando…</div></main>
 <script>
 'use strict';
-const API = location.origin + '/webhook/ecai-panel/api';
-const S = { token: sessionStorage.getItem('ecai_t'), csrf: sessionStorage.getItem('ecai_c'), usuario: null, vista: 'inicio', resumen: null };
+const API = 'https://ernst.app.n8n.cloud/webhook/ecai-panel/api';
+// n8n sirve la página en un entorno aislado (sandbox): el token vive solo en la memoria de esta pestaña y se pierde al recargar.
+const S = { token: null, csrf: null, usuario: null, vista: 'inicio', resumen: null };
 const $ = (sel, el) => (el || document).querySelector(sel);
 function h(tag, attrs, ...hijos) {
   const el = document.createElement(tag);
@@ -101,7 +102,7 @@ async function llamar(accion, datos, extra) {
   if (j && j.codigo === 'sesion') { cerrarLocal(); pantallaLogin('La sesión venció. Ingresá de nuevo.'); throw new Error('sesion'); }
   return j;
 }
-function cerrarLocal() { S.token = S.csrf = null; S.usuario = null; sessionStorage.removeItem('ecai_t'); sessionStorage.removeItem('ecai_c'); }
+function cerrarLocal() { S.token = S.csrf = null; S.usuario = null; }
 
 // Markdown mínimo y seguro: se escapa todo y solo se interpretan títulos, negritas, listas, tablas y enlaces https.
 function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]); }
@@ -170,7 +171,6 @@ function pantallaLogin(msg) {
       const j = await llamar('login', {}, { usuario: u, password: p });
       if (!j.ok) { msg = j.error; return pintar(); }
       S.token = j.token; S.csrf = j.csrf; S.usuario = j.usuario;
-      sessionStorage.setItem('ecai_t', S.token); sessionStorage.setItem('ecai_c', S.csrf);
       iniciar();
     } catch (e) { if (e.message !== 'sesion') { msg = 'No se pudo conectar'; pintar(); } }
   };

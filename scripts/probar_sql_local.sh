@@ -13,4 +13,4 @@ for pasada in 1 2; do
   for f in sql/migrations/*.sql; do $PSQL -f "$f" >/dev/null 2>&1 || { echo "FALLA $f (pasada $pasada)"; $PSQL -f "$f"; exit 1; }; done
   echo "Migraciones OK (pasada $pasada)"
 done
-for t in sql/tests/*.sql; do $PSQL -f "$t" 2>&1 | sed -n -e 's/.*NOTICE:  //p' -e '/ERROR/p'; done
+for t in ${TESTS:-sql/tests/*.sql}; do $PSQL -f "$t" 2>&1 | sed -n -e 's/.*NOTICE:  //p' -e '/ERROR/p'; done

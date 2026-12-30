@@ -427,7 +427,7 @@ BEGIN
       RETURN jsonb_build_object('ok', false, 'codigo', 'regla', 'error', SQLERRM);
     WHEN OTHERS THEN
       PERFORM ecai.ui_evento(u.usuario, acc, false, 'error', jsonb_build_object('sqlstate', SQLSTATE), p_ip, p_origen);
-      RETURN jsonb_build_object('ok', false, 'codigo', 'error', 'No se pudo completar la acción (código ' || SQLSTATE || ')');
+      RETURN jsonb_build_object('ok', false, 'codigo', 'error', 'error', 'No se pudo completar la acción (código ' || SQLSTATE || ')');
   END;
   PERFORM ecai.ui_evento(u.usuario, acc, true, NULL,
     CASE WHEN acc IN ('resumen','contenidos_listar','parametros_ver','aprendizajes_ver','costos_ver','calendario_ver','ideas_listar','instrucciones_listar','eventos_ver')

@@ -1,4 +1,5 @@
-import json, sys, uuid
+import json, sys, uuid, os
+IPJS = "const ip = String(hd['cf-connecting-ip'] || hd['x-real-ip'] || String(hd['x-forwarded-for'] || '').split(',')[0]).trim().slice(0, 80) || 'desconocida';"
 sys.path.insert(0,'/tmp/ops')
 PG={"postgres":{"id":"78lXwy39TwF1Isz0","name":"Postgres ECAI"}}
 WF='ECAI · E3 · D Interfaz de gestión'
@@ -8,16 +9,18 @@ def code(name,pos,js): return {"name":name,"type":"n8n-nodes-base.code","typeVer
 def pg(name,pos,q,rep): return {"name":name,"type":"n8n-nodes-base.postgres","typeVersion":2.5,"position":pos,"credentials":PG,"parameters":{"operation":"executeQuery","query":q,"options":{"queryReplacement":rep}}}
 SEG=[{"name":"Cache-Control","value":"no-store"},{"name":"X-Content-Type-Options","value":"nosniff"},{"name":"Referrer-Policy","value":"no-referrer"},{"name":"X-Frame-Options","value":"DENY"}]
 def regla(v): return {"conditions":{"options":{"caseSensitive":True,"leftValue":"","typeValidation":"strict","version":2},"conditions":[{"leftValue":"={{ $json.ruta }}","rightValue":v,"operator":{"type":"string","operation":"equals"}}],"combinator":"and"},"renameOutput":True,"outputKey":v}
-ENTRADA = r"""const b = ($json.body && typeof $json.body === 'object') ? $json.body : {}; const hd = $json.headers || {};
-const ip = String(hd['x-forwarded-for'] || hd['x-real-ip'] || '').split(',')[0].trim().slice(0, 80) || 'desconocida';
-const origen = String(hd['origin'] || '').slice(0, 200);
+ENTRADA = (r"""const b = ($json.body && typeof $json.body === 'object') ? $json.body : {}; const hd = $json.headers || {};
+""" + os.environ.get("IPJS", IPJS) + r"""
+// n8n aísla la página (sandbox) y el navegador manda Origin: null. Se acepta solo «null» o el propio dominio; cualquier otro sitio se rechaza.
+const origenCrudo = String(hd['origin'] || '').slice(0, 200);
+const origen = origenCrudo === 'null' ? 'https://ernst.app.n8n.cloud' : origenCrudo;
 const token = String(hd['authorization'] || '').replace(/^Bearer\s+/i, '').slice(0, 200);
 const csrf = String(hd['x-ecai-csrf'] || '').slice(0, 200);
 const accion = String(b.accion || '').slice(0, 60);
 const datos = (b.datos && typeof b.datos === 'object' && !Array.isArray(b.datos)) ? b.datos : {};
 let ruta = accion === 'login' ? 'login' : accion === 'activar' ? 'activar' : accion === 'instruccion_interpretar' ? 'interpretar' : 'api';
 if (!/^[a-z_]{3,60}$/.test(accion) || JSON.stringify(datos).length > 20000 || (ruta === 'interpretar' && String(datos.texto || '').length > 2000)) ruta = 'rechazo';
-return [{ json: { ruta, accion, datos: JSON.stringify(datos), token, csrf, ip, origen, usuario: String(b.usuario || '').slice(0, 60), password: String(b.password || '').slice(0, 200), codigo: String(b.codigo || '').slice(0, 100) } }];"""
+return [{ json: { ruta, accion, datos: JSON.stringify(datos), token, csrf, ip, origen, usuario: String(b.usuario || '').slice(0, 60), password: String(b.password || '').slice(0, 200), codigo: String(b.codigo || '').slice(0, 100) } }];""")
 nodes=[
  {"name":"Página","type":"n8n-nodes-base.webhook","typeVersion":2,"position":[0,-200],"webhookId":str(uuid.uuid5(uuid.NAMESPACE_DNS,'ecai-panel-get')),
   "parameters":{"httpMethod":"GET","path":"ecai-panel","responseMode":"responseNode","options":{}}},
@@ -25,7 +28,7 @@ nodes=[
   "parameters":{"respondWith":"text","responseBody":HTML,"options":{"responseHeaders":{"entries":[{"name":"Content-Type","value":"text/html; charset=utf-8"},
    {"name":"Content-Security-Policy","value":"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"}]+SEG}}}},
  {"name":"API","type":"n8n-nodes-base.webhook","typeVersion":2,"position":[0,100],"webhookId":str(uuid.uuid5(uuid.NAMESPACE_DNS,'ecai-panel-api')),
-  "parameters":{"httpMethod":"POST","path":"ecai-panel/api","responseMode":"responseNode","options":{}}},
+  "parameters":{"httpMethod":"POST","path":"ecai-panel/api","responseMode":"responseNode","options":{"allowedOrigins":"null"}}},
  code("Entrada",[200,100],ENTRADA),
  {"name":"Ruta","type":"n8n-nodes-base.switch","typeVersion":3.2,"position":[400,100],
   "parameters":{"rules":{"values":[regla('login'),regla('activar'),regla('interpretar'),regla('api')]},"options":{"fallbackOutput":"extra"}}},
